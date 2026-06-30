@@ -21,7 +21,7 @@
   min-height: 90px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: #f9fafb;
+  background: var(--color-surface-raised);
   padding: 14px 16px;
 }
 
@@ -31,8 +31,8 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius);
-  background: #d9e3f7;
-  color: #001f27;
+  background: var(--color-accent-soft);
+  color: var(--color-breakfast-text);
 }
 
 .sheet-context-icon .ui-icon {
@@ -42,8 +42,8 @@
 }
 
 .sheet-context-icon.is-no-cook {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--color-no-cook-soft);
+  color: var(--color-no-cook-text);
 }
 
 .sheet-context-copy {
@@ -120,7 +120,7 @@
   min-height: 66px;
   border: 1px solid var(--color-primary);
   border-radius: var(--radius);
-  background: #fbfbff;
+  background: var(--color-row-surface);
   overflow: hidden;
 }
 
@@ -172,7 +172,7 @@
   min-height: 88px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: #fbfbff;
+  background: var(--color-row-surface);
   padding: 14px;
   cursor: pointer;
 }
@@ -187,8 +187,8 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius);
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--color-no-cook-soft);
+  color: var(--color-no-cook-text);
 }
 
 .meal-edit-no-cook-icon .ui-icon {
@@ -229,7 +229,7 @@
   justify-self: end;
   width: 54px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-border-strong);
   transition: background 0.18s ease;
 }
@@ -240,9 +240,9 @@
   left: 4px;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgba(18, 28, 42, 0.22);
+  box-shadow: var(--shadow-switch);
   content: "";
   transition: transform 0.18s ease;
 }

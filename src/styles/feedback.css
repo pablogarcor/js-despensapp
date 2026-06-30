@@ -2,7 +2,7 @@
   margin: 0 0 14px;
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.62);
+  background: var(--color-surface);
   color: var(--color-muted);
   padding: 14px;
   font-weight: 680;
@@ -20,11 +20,11 @@
   gap: 12px;
   width: min(calc(100% - 32px), 560px);
   margin: 0 auto;
-  border: 1px solid rgba(193, 200, 195, 0.18);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
-  background: var(--color-inverse-surface, #273140);
-  color: var(--color-inverse-on-surface, #ebf1ff);
-  box-shadow: 0 8px 22px rgba(18, 28, 42, 0.2);
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-on-surface);
+  box-shadow: var(--shadow-overlay);
   padding: 12px 14px;
   animation: toast-slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -48,8 +48,8 @@
   flex: 0 0 auto;
   width: 32px;
   height: 32px;
-  border-radius: 999px;
-  color: var(--color-inverse-on-surface, #ebf1ff);
+  border-radius: var(--radius-pill);
+  color: var(--color-inverse-on-surface);
 }
 
 .toast-icon .ui-icon {
@@ -59,7 +59,7 @@
 
 .toast.is-delete .toast-icon,
 .toast.is-error .toast-icon {
-  background: rgba(255, 218, 214, 0.14);
+  background: var(--color-inverse-danger-soft);
 }
 
 .toast.is-success .toast-icon {
@@ -81,7 +81,7 @@
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--color-inverse-primary, #a6d0bc);
+  color: var(--color-inverse-primary);
   padding: 8px 10px;
   text-transform: uppercase;
   font-size: 0.78rem;
@@ -90,7 +90,7 @@
 }
 
 .toast-action:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-inverse-hover);
 }
 
 @keyframes toast-slide-up {
@@ -124,7 +124,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(31, 37, 34, 0.32);
+  background: var(--color-install-backdrop);
   padding:
     16px
     max(14px, env(safe-area-inset-right))
@@ -136,7 +136,7 @@
   display: grid;
   gap: 14px;
   width: min(100%, 460px);
-  border: 1px solid rgba(222, 219, 210, 0.94);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   box-shadow: var(--shadow-lifted);
@@ -169,7 +169,7 @@
   position: fixed;
   z-index: 46;
   inset: 0;
-  background: rgba(18, 28, 42, 0.4);
+  background: var(--color-backdrop);
   backdrop-filter: blur(4px);
 }
 
@@ -203,7 +203,7 @@
   justify-self: center;
   width: 56px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   cursor: grab;
   touch-action: none;
@@ -212,7 +212,7 @@
 .action-sheet-handle::before {
   width: 32px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-border-strong);
   content: "";
 }
@@ -336,8 +336,8 @@
 }
 
 .action-sheet-action.is-primary:hover {
-  border-color: rgba(0, 41, 28, 0.2);
-  background: #eef5f1;
+  border-color: var(--color-focus-ring-strong);
+  background: var(--color-primary-soft-hover);
 }
 
 .action-sheet-action.is-danger {
@@ -345,7 +345,7 @@
 }
 
 .action-sheet-action.is-danger:hover {
-  background: rgba(255, 218, 214, 0.48);
+  background: var(--color-danger-hover);
 }
 
 .action-sheet-action:disabled,

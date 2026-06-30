@@ -3,7 +3,7 @@
   gap: 16px;
   margin-bottom: 28px;
   border-color: var(--color-border);
-  background: #fbfbff;
+  background: var(--color-row-surface);
 }
 
 .plan-toolbar .section-heading {
@@ -61,18 +61,18 @@
 }
 
 .plan-day-chip.has-open-slots {
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .plan-day-chip.has-shortage {
-  border-color: rgba(186, 26, 26, 0.26);
-  background: #fff8f7;
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-surface);
   color: var(--color-danger);
 }
 
 .plan-day-chip.is-complete {
   border-color: var(--color-border-strong);
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .plan-day-chip.is-selected {

@@ -10,12 +10,12 @@
 
 .recipe-card:hover {
   border-color: var(--color-border-strong);
-  background: #fbfcff;
+  background: var(--color-row-surface-strong);
 }
 
 .recipe-card:focus-visible {
   border-color: var(--color-primary);
-  outline: 3px solid rgba(0, 41, 28, 0.16);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -46,13 +46,6 @@
   font-weight: 680;
   line-height: 1.22;
   overflow-wrap: anywhere;
-}
-
-.pantry-card-title {
-  color: var(--color-text);
-  font-size: 1.14rem;
-  font-weight: 800;
-  line-height: 1.16;
 }
 
 .meal-badge-row {
@@ -134,7 +127,7 @@
   width: 26px;
   height: 26px;
   min-height: 26px;
-  border: 2px solid #8d9691;
+  border: 2px solid var(--color-checkbox-border);
   border-radius: 2px;
   appearance: none;
   background: var(--color-surface);
@@ -149,8 +142,8 @@
 .recipe-edit-meal-types .checkbox-card input:checked::after {
   width: 12px;
   height: 7px;
-  border-bottom: 3px solid #ffffff;
-  border-left: 3px solid #ffffff;
+  border-bottom: 3px solid var(--color-on-primary);
+  border-left: 3px solid var(--color-on-primary);
   content: "";
   transform: rotate(-45deg) translate(1px, -1px);
 }
@@ -211,12 +204,12 @@
 }
 
 .recipe-ingredient-status-card.is-available {
-  border-color: #dbe4f7;
-  background: #eef3ff;
+  border-color: var(--color-info-border);
+  background: var(--color-info-soft);
 }
 
 .recipe-ingredient-status-card.is-missing {
-  border-color: #ffc6c0;
+  border-color: var(--color-danger-border-strong);
   background: var(--color-danger-soft);
 }
 
@@ -235,7 +228,7 @@
 
 .recipe-ingredient-status-card.is-missing .recipe-ingredient-status-icon {
   background: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .recipe-ingredient-status-icon .ui-icon {
@@ -269,9 +262,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-on-primary);
   padding: 3px 8px;
   font-size: 0.68rem;
   font-weight: 850;
@@ -289,7 +282,7 @@
 .recipe-ingredient-status-card.is-missing .recipe-ingredient-status-title strong,
 .recipe-ingredient-status-card.is-missing .recipe-ingredient-status-copy p,
 .recipe-ingredient-status-card.is-missing .recipe-ingredient-status-amount {
-  color: #93000a;
+  color: var(--color-danger-strong);
 }
 
 .recipe-ingredient-status-amount {

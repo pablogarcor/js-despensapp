@@ -14,7 +14,7 @@
 }
 
 .pantry-card-main:hover {
-  background: #fbfcff;
+  background: var(--color-row-surface-strong);
 }
 
 .pantry-card-toggle {
@@ -34,7 +34,7 @@
 }
 
 .pantry-card-toggle:focus-visible {
-  outline: 3px solid rgba(0, 41, 28, 0.16);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: -3px;
 }
 
@@ -96,40 +96,6 @@
   gap: 8px;
 }
 
-.stock-badge,
-.meal-type-badge,
-.shopping-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.stock-badge.is-empty {
-  background: var(--color-danger-soft);
-  color: #93000a;
-}
-
-.meal-type-breakfast {
-  background: var(--color-breakfast);
-  color: #001f27;
-}
-
-.meal-type-lunch {
-  background: var(--color-lunch);
-  color: #002116;
-}
-
-.meal-type-dinner {
-  background: var(--color-dinner);
-  color: #131f00;
-}
-
 .recipe-usage-editor {
   display: grid;
   gap: 10px;
@@ -153,7 +119,7 @@
   gap: 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-tight);
-  background: #fbfbff;
+  background: var(--color-row-surface);
   padding: 12px;
 }
 
@@ -213,14 +179,14 @@
 
 .stock-action-subtract {
   border-color: var(--color-border-strong);
-  background: #ffffff;
+  background: var(--color-surface);
   color: var(--color-primary);
 }
 
 .stock-action-add {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 .pantry-card-title {
   color: var(--color-text);

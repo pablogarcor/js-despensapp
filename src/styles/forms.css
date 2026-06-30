@@ -14,7 +14,7 @@ legend {
 input,
 select {
   width: 100%;
-  min-height: 48px;
+  min-height: var(--touch-target);
   margin-top: 6px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-tight);
@@ -55,7 +55,7 @@ select:focus,
 button:focus-visible,
 summary:focus-visible {
   border-color: var(--color-primary);
-  outline: 3px solid rgba(0, 41, 28, 0.16);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -64,11 +64,11 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 48px;
+  min-height: var(--touch-target);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-tight);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   padding: 10px 14px;
   font-weight: 820;
 }
@@ -79,13 +79,13 @@ summary:focus-visible {
 
 .button.ghost {
   border-color: var(--color-border-strong);
-  background: #ffffff;
+  background: var(--color-surface);
   color: var(--color-primary);
 }
 
 .button.danger-action,
 .danger-action {
-  border-color: rgba(186, 26, 26, 0.22);
+  border-color: var(--color-danger-border);
   color: var(--color-danger);
 }
 

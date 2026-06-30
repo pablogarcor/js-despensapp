@@ -176,14 +176,14 @@
   }
 
   .app-header {
-    padding-right: max(24px, calc((100vw - 760px) / 2 + 24px));
-    padding-left: max(24px, calc((100vw - 760px) / 2 + 24px));
+    padding-right: max(24px, calc((100vw - var(--layout-max-width)) / 2 + 24px));
+    padding-left: max(24px, calc((100vw - var(--layout-max-width)) / 2 + 24px));
   }
 
   .tabs {
     right: 50%;
     left: auto;
-    width: min(100%, 760px);
+    width: min(100%, var(--layout-max-width));
     border-right: 1px solid var(--color-border-strong);
     border-left: 1px solid var(--color-border-strong);
     transform: translateX(50%);

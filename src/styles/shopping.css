@@ -33,11 +33,11 @@
 .shopping-badge.is-warning {
   border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .shopping-badge.is-ok {
-  border: 1px solid rgba(0, 41, 28, 0.16);
+  border: 1px solid var(--color-focus-ring);
   background: var(--color-surface);
   color: var(--color-primary);
 }
@@ -50,7 +50,7 @@
 
 .shopping-plan-summary {
   margin-bottom: 0;
-  border-color: rgba(0, 41, 28, 0.14);
+  border-color: var(--color-focus-ring);
   border-radius: var(--radius);
   background: var(--color-primary-soft);
   padding: 20px 22px;
@@ -66,7 +66,7 @@
 }
 
 .shopping-plan-summary.ok {
-  border-color: rgba(0, 41, 28, 0.16);
+  border-color: var(--color-focus-ring);
   background: var(--color-primary-soft);
 }
 
@@ -85,7 +85,7 @@
 
 .shopping-ok-text {
   margin: 0;
-  border: 1px solid rgba(0, 41, 28, 0.16);
+  border: 1px solid var(--color-focus-ring);
   border-radius: var(--radius);
   background: var(--color-primary-soft);
   color: var(--color-primary);
@@ -98,7 +98,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: 0 10px 26px rgba(0, 20, 14, 0.04);
+  box-shadow: var(--shadow-card);
 }
 
 .shopping-group-header {
@@ -137,7 +137,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  background: #f7f8ff;
+  background: var(--color-row-surface-strong);
   padding: 22px 24px;
   transition: background 0.16s ease, opacity 0.16s ease;
 }
@@ -147,7 +147,7 @@
 }
 
 .shopping-list-row.is-checked {
-  background: #f2f5fd;
+  background: var(--color-row-surface-selected);
 }
 
 .shopping-list-row.is-checked .shopping-item-name {
@@ -161,7 +161,7 @@
 }
 
 .shopping-list-row.is-checked .shopping-context-chip {
-  color: #768a86;
+  color: var(--color-subtle);
 }
 
 .shopping-item-check {
@@ -189,7 +189,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 2px solid #56606d;
+  border: 2px solid var(--color-control-border-dark);
   border-radius: 4px;
   background: var(--color-surface);
   transition: background 0.16s ease, border-color 0.16s ease;
@@ -198,14 +198,14 @@
 .shopping-checkmark .ui-icon {
   width: 22px;
   height: 22px;
-  color: #fff;
+  color: var(--color-on-primary);
   opacity: 0;
   stroke-width: 2.5;
 }
 
 .shopping-card-checkbox:checked + .shopping-checkmark {
-  border-color: #7f928d;
-  background: #7f928d;
+  border-color: var(--color-control-selected);
+  background: var(--color-control-selected);
 }
 
 .shopping-card-checkbox:checked + .shopping-checkmark .ui-icon {
@@ -213,7 +213,7 @@
 }
 
 .shopping-card-checkbox:focus-visible + .shopping-checkmark {
-  outline: 3px solid rgba(0, 41, 28, 0.2);
+  outline: 3px solid var(--color-focus-ring-strong);
   outline-offset: 3px;
 }
 
@@ -225,7 +225,7 @@
 
 .shopping-item-name {
   display: block;
-  color: #061027;
+  color: var(--color-text);
   overflow-wrap: anywhere;
   font-size: 1.22rem;
   font-weight: 900;
@@ -241,8 +241,8 @@
 .shopping-context-chip {
   width: fit-content;
   max-width: 100%;
-  border-radius: 999px;
-  background: #dce7fb;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
   color: var(--color-primary);
   padding: 4px 10px;
   font-size: 0.82rem;
@@ -252,11 +252,11 @@
 }
 
 .shopping-count-chip {
-  color: #52625f;
+  color: var(--color-muted);
 }
 
 .shopping-item-quantity {
-  color: #3e3329;
+  color: var(--color-muted);
   font-size: 1.18rem;
   font-weight: 760;
   white-space: nowrap;
@@ -293,7 +293,7 @@
 }
 
 .shopping-extra-trigger {
-  border: 2px solid #6f7a74;
+  border: 2px solid var(--color-subtle);
   background: var(--color-surface);
   color: var(--color-primary);
 }
@@ -301,8 +301,8 @@
 .shopping-finish-button {
   border: 0;
   background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 16px 24px rgba(0, 41, 28, 0.16);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-primary);
 }
 
 .shopping-finish-button:disabled {
