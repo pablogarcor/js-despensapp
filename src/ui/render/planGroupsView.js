@@ -1,7 +1,6 @@
-import { toISODate } from '../../domain/planning.js';
+import { getMealSlotKey, toISODate } from '../../domain/planning.js';
 import { MEAL_TYPE_LABELS, MEAL_TYPES, PLAN_NOTE_TITLES } from '../../domain/types.js';
 import { escapeAttribute, escapeHtml, formatDate, getPlanDaySummaries } from '../renderUtils.js';
-import { getPlanSlotKey } from './planSlotKeys.js';
 
 /**
  * Metodos de render para dias, huecos y tarjetas de comidas planificadas.
@@ -131,7 +130,7 @@ export const planGroupRenderMethods = {
   },
 
   renderMissingMealSlot(slot) {
-    const slotKey = getPlanSlotKey(slot);
+    const slotKey = getMealSlotKey(slot.date, slot.mealType);
 
     if (this.state.activeNoteSlotKey === slotKey) {
       return this.renderPlannedNoteForm(slot, slotKey);

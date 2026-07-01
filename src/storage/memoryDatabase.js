@@ -99,7 +99,7 @@ export class MemoryDatabase {
     const recordsToDelete = records.filter(predicate);
 
     for (const record of recordsToDelete) {
-      await this.delete(storeName, record.id);
+      await this.delete(storeName, record.id ?? record.key);
     }
 
     return recordsToDelete.length;

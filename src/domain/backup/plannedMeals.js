@@ -1,4 +1,5 @@
 import { DomainError } from '../errors.js';
+import { getMealSlotKey } from '../planning.js';
 import { PLAN_NOTE_TITLES, PLANNED_MEAL_KINDS } from '../types.js';
 import {
   assertArray,
@@ -40,7 +41,7 @@ export function validatePlannedMeals(records, recipes, schemaVersion) {
         ? parsePlannedMealKind(record.kind ?? 'recipe')
         : 'recipe';
 
-    const slotKey = `${date}__${mealType}`;
+    const slotKey = getMealSlotKey(date, mealType);
 
     if (occupiedSlots.has(slotKey)) {
       throw new DomainError('Hay dos comidas planificadas en la misma fecha y franja.', 'BACKUP_MEAL_DUPLICATED');

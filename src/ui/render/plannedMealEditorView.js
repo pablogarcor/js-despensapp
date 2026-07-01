@@ -1,6 +1,6 @@
+import { getMealSlotKey } from '../../domain/planning.js';
 import { PLAN_NOTE_TITLES } from '../../domain/types.js';
 import { escapeAttribute, escapeHtml } from '../renderUtils.js';
-import { getPlanSlotKey } from './planSlotKeys.js';
 
 /**
  * Metodos de render para crear y editar comidas planificadas.
@@ -32,7 +32,7 @@ export const plannedMealEditorRenderMethods = {
     }
 
     const slot = dashboard.missingPlanSlots.find((candidate) =>
-      getPlanSlotKey(candidate) === this.state.activeMealSlotKey,
+      getMealSlotKey(candidate.date, candidate.mealType) === this.state.activeMealSlotKey,
     );
 
     if (!slot) {

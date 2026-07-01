@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MEAL_TYPES } from '../src/domain/types.js';
-import { createServiceWithRecipe } from './helpers/pantryTestHelpers.js';
+import { createServiceWithRecipe, fixedDate } from './helpers/pantryTestHelpers.js';
 
 test('planifica siete dias con desayuno comida y cena', async () => {
   const { service } = await createServiceWithRecipe();
@@ -13,6 +13,7 @@ test('planifica siete dias con desayuno comida y cena', async () => {
   assert.equal(dashboard.plannedMeals.length, 7 * MEAL_TYPES.length);
   assert.equal(dashboard.plannedMeals[0].date, '2026-06-21');
   assert.equal(dashboard.plannedMeals[0].servings, 2);
+  assert.equal(dashboard.plannedMeals[0].createdAt, fixedDate.toISOString());
 });
 
 test('resolver comida hecha descuenta ingredientes y borra la planificacion', async () => {

@@ -27,17 +27,11 @@ export const shoppingServiceMethods = {
    * @returns {Promise<import('../../domain/types.js').ShoppingItem>} Extra creado.
    */
   async createShoppingExtra({ name, quantity, unit }) {
-    const cleanName = cleanText(name);
-    const cleanUnit = cleanText(unit);
-    const parsedQuantity = parsePositiveQuantity(quantity, 'La cantidad del extra debe ser mayor que cero.');
-
-    if (!cleanName) {
-      throw new DomainError('El extra necesita un nombre.', 'SHOPPING_EXTRA_NAME_REQUIRED');
-    }
-
-    if (!cleanUnit) {
-      throw new DomainError('El extra necesita una unidad.', 'SHOPPING_EXTRA_UNIT_REQUIRED');
-    }
+    const {
+      name: cleanName,
+      quantity: parsedQuantity,
+      unit: cleanUnit,
+    } = normalizeShoppingExtraInput({ name, quantity, unit });
 
     const now = this.now().toISOString();
     const shoppingItem = {
@@ -187,12 +181,11 @@ export const shoppingServiceMethods = {
         continue;
       }
 
-      const cleanName = cleanText(shoppingItem.name);
-      const cleanUnit = cleanText(shoppingItem.unit);
-      const parsedQuantity = parsePositiveQuantity(
-        shoppingItem.quantity,
-        'La cantidad del extra debe ser mayor que cero.',
-      );
+      const {
+        name: cleanName,
+        quantity: parsedQuantity,
+        unit: cleanUnit,
+      } = normalizeShoppingExtraInput(shoppingItem);
       const existingPantryItem = pantryItemsByName.get(normalizeName(cleanName));
 
       if (existingPantryItem) {
@@ -266,3 +259,32 @@ export const shoppingServiceMethods = {
     );
   },
 };
+
+/**
+ * Sanea y valida los datos de un extra manual de compra.
+ *
+ * @param {{name?: unknown, quantity?: unknown, unit?: unknown}} input Datos de entrada.
+ * @returns {{name: string, quantity: number, unit: string}} Extra normalizado.
+ */
+function normalizeShoppingExtraInput(input) {
+  const cleanName = cleanText(input.name);
+  const cleanUnit = cleanText(input.unit);
+  const parsedQuantity = parsePositiveQuantity(
+    input.quantity,
+    'La cantidad del extra debe ser mayor que cero.',
+  );
+
+  if (!cleanName) {
+    throw new DomainError('El extra necesita un nombre.', 'SHOPPING_EXTRA_NAME_REQUIRED');
+  }
+
+  if (!cleanUnit) {
+    throw new DomainError('El extra necesita una unidad.', 'SHOPPING_EXTRA_UNIT_REQUIRED');
+  }
+
+  return {
+    name: cleanName,
+    quantity: parsedQuantity,
+    unit: cleanUnit,
+  };
+}

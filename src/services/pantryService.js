@@ -45,12 +45,12 @@ export class PantryService {
    * @returns {Promise<import('../domain/types.js').DashboardSnapshot>} Snapshot agregado.
    */
   async getDashboard() {
-    const [pantryItems, recipes, allMeals, shoppingItems] = await Promise.all([
-      this.database.getAll('pantryItems'),
-      this.database.getAll('recipes'),
-      this.database.getAll('plannedMeals'),
-      this.database.getAll('shoppingItems'),
-    ]);
+    const {
+      pantryItems,
+      recipes,
+      plannedMeals: allMeals,
+      shoppingItems,
+    } = await this.#readUserData();
     const today = toISODate(this.now());
     const normalizedAllMeals = normalizePlannedMeals(allMeals);
     const plannedMeals = sortPlannedMeals(normalizedAllMeals.filter((meal) => meal.date >= today));
@@ -81,12 +81,12 @@ export class PantryService {
    * @returns {Promise<import('../domain/types.js').PantryBackup>} Backup serializable.
    */
   async exportBackup() {
-    const [pantryItems, recipes, plannedMeals, shoppingItems] = await Promise.all([
-      this.database.getAll('pantryItems'),
-      this.database.getAll('recipes'),
-      this.database.getAll('plannedMeals'),
-      this.database.getAll('shoppingItems'),
-    ]);
+    const {
+      pantryItems,
+      recipes,
+      plannedMeals,
+      shoppingItems,
+    } = await this.#readUserData();
 
     return createBackup({
       pantryItems: sortByName(pantryItems),
@@ -138,12 +138,12 @@ export class PantryService {
    * @returns {Promise<import('../domain/types.js').ImportSummary>} Totales eliminados por tabla.
    */
   async clearAllData() {
-    const [pantryItems, recipes, plannedMeals, shoppingItems] = await Promise.all([
-      this.database.getAll('pantryItems'),
-      this.database.getAll('recipes'),
-      this.database.getAll('plannedMeals'),
-      this.database.getAll('shoppingItems'),
-    ]);
+    const {
+      pantryItems,
+      recipes,
+      plannedMeals,
+      shoppingItems,
+    } = await this.#readUserData();
 
     await this.database.replaceStores({
       pantryItems: [],
@@ -157,6 +157,27 @@ export class PantryService {
       recipes: recipes.length,
       plannedMeals: plannedMeals.length,
       shoppingItems: shoppingItems.length,
+    };
+  }
+
+  /**
+   * Lee las tablas principales de usuario en paralelo.
+   *
+   * @returns {Promise<import('../domain/types.js').BackupData>} Datos locales actuales.
+   */
+  async #readUserData() {
+    const [pantryItems, recipes, plannedMeals, shoppingItems] = await Promise.all([
+      this.database.getAll('pantryItems'),
+      this.database.getAll('recipes'),
+      this.database.getAll('plannedMeals'),
+      this.database.getAll('shoppingItems'),
+    ]);
+
+    return {
+      pantryItems,
+      recipes,
+      plannedMeals,
+      shoppingItems,
     };
   }
 }

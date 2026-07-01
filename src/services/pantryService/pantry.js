@@ -138,26 +138,10 @@ export const pantryServiceMethods = {
    * @returns {Promise<import('../../domain/types.js').PantryItem>} Alimento actualizado.
    */
   async addPantryItemQuantity(pantryItemId, quantityToAdd) {
-    const pantryItem = await this.database.get('pantryItems', pantryItemId);
-
-    if (!pantryItem) {
-      throw new DomainError('El alimento no existe.', 'PANTRY_NOT_FOUND');
-    }
-
-    const parsedQuantity = parsePositiveQuantity(
-      quantityToAdd,
-      'La cantidad a añadir debe ser mayor que cero.',
-    );
-    const updatedItem = {
-      ...pantryItem,
-      quantity: roundQuantity(pantryItem.quantity + parsedQuantity),
-      updatedAt: this.now().toISOString(),
-    };
-
-    await this.database.put('pantryItems', updatedItem);
-    await this.clearGeneratedShoppingItemsForPantryItems([pantryItemId]);
-
-    return updatedItem;
+    return updatePantryItemQuantity(this, pantryItemId, quantityToAdd, {
+      errorMessage: 'La cantidad a añadir debe ser mayor que cero.',
+      calculateQuantity: (currentQuantity, parsedQuantity) => currentQuantity + parsedQuantity,
+    });
   },
 
   /**
@@ -168,26 +152,11 @@ export const pantryServiceMethods = {
    * @returns {Promise<import('../../domain/types.js').PantryItem>} Alimento actualizado.
    */
   async subtractPantryItemQuantity(pantryItemId, quantityToSubtract) {
-    const pantryItem = await this.database.get('pantryItems', pantryItemId);
-
-    if (!pantryItem) {
-      throw new DomainError('El alimento no existe.', 'PANTRY_NOT_FOUND');
-    }
-
-    const parsedQuantity = parsePositiveQuantity(
-      quantityToSubtract,
-      'La cantidad a restar debe ser mayor que cero.',
-    );
-    const updatedItem = {
-      ...pantryItem,
-      quantity: roundQuantity(Math.max(0, pantryItem.quantity - parsedQuantity)),
-      updatedAt: this.now().toISOString(),
-    };
-
-    await this.database.put('pantryItems', updatedItem);
-    await this.clearGeneratedShoppingItemsForPantryItems([pantryItemId]);
-
-    return updatedItem;
+    return updatePantryItemQuantity(this, pantryItemId, quantityToSubtract, {
+      errorMessage: 'La cantidad a restar debe ser mayor que cero.',
+      calculateQuantity: (currentQuantity, parsedQuantity) =>
+        Math.max(0, currentQuantity - parsedQuantity),
+    });
   },
 
   /**
@@ -317,3 +286,36 @@ export const pantryServiceMethods = {
     );
   },
 };
+
+/**
+ * Actualiza el stock de un alimento existente y limpia estados calculados de compra.
+ *
+ * @param {import('../pantryService.js').PantryService} service Servicio actual.
+ * @param {string} pantryItemId Identificador del alimento.
+ * @param {number} quantity Cantidad introducida.
+ * @param {{errorMessage: string, calculateQuantity: (currentQuantity: number, parsedQuantity: number) => number}} options
+ * Configuracion del ajuste.
+ * @returns {Promise<import('../../domain/types.js').PantryItem>} Alimento actualizado.
+ */
+async function updatePantryItemQuantity(service, pantryItemId, quantity, {
+  errorMessage,
+  calculateQuantity,
+}) {
+  const pantryItem = await service.database.get('pantryItems', pantryItemId);
+
+  if (!pantryItem) {
+    throw new DomainError('El alimento no existe.', 'PANTRY_NOT_FOUND');
+  }
+
+  const parsedQuantity = parsePositiveQuantity(quantity, errorMessage);
+  const updatedItem = {
+    ...pantryItem,
+    quantity: roundQuantity(calculateQuantity(pantryItem.quantity, parsedQuantity)),
+    updatedAt: service.now().toISOString(),
+  };
+
+  await service.database.put('pantryItems', updatedItem);
+  await service.clearGeneratedShoppingItemsForPantryItems([pantryItemId]);
+
+  return updatedItem;
+}

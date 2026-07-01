@@ -95,11 +95,8 @@ export function calculateShoppingList({ pantryItems, recipes, plannedMeals }) {
   const requiredByItem = new Map();
 
   for (const meal of plannedMeals) {
-    if ((meal.kind ?? 'recipe') !== 'recipe') {
-      continue;
-    }
+    const recipe = getRecipeForPlannedMeal(meal, recipesById);
 
-    const recipe = recipesById.get(meal.recipeId);
     if (!recipe) {
       continue;
     }
@@ -156,11 +153,7 @@ export function calculateUnavailablePlannedMeals({ pantryItems, recipes, planned
   const unavailableMeals = [];
 
   for (const meal of sortPlannedMeals(plannedMeals)) {
-    if ((meal.kind ?? 'recipe') !== 'recipe') {
-      continue;
-    }
-
-    const recipe = recipesById.get(meal.recipeId);
+    const recipe = getRecipeForPlannedMeal(meal, recipesById);
 
     if (!recipe) {
       continue;
@@ -212,6 +205,21 @@ export function calculateUnavailablePlannedMeals({ pantryItems, recipes, planned
 }
 
 /**
+ * Devuelve la receta asociada a una planificacion si esa planificacion cocina.
+ *
+ * @param {import('./types.js').PlannedMeal} meal Comida planificada.
+ * @param {Map<string, import('./types.js').Recipe>} recipesById Recetas por id.
+ * @returns {import('./types.js').Recipe | null} Receta asociada o null.
+ */
+function getRecipeForPlannedMeal(meal, recipesById) {
+  if ((meal.kind ?? 'recipe') !== 'recipe') {
+    return null;
+  }
+
+  return recipesById.get(meal.recipeId) ?? null;
+}
+
+/**
  * Construye una clave estable para una fecha y franja de comida.
  *
  * @param {string} date Fecha YYYY-MM-DD.
@@ -250,6 +258,7 @@ export function findMissingMealSlots({ plannedMeals, referenceDate = new Date() 
  * @param {import('./types.js').MealSlot[]} params.slots Huecos a rellenar.
  * @param {number} [params.servings=1] Raciones por comida.
  * @param {() => number} [params.random=Math.random] Fuente de aleatoriedad.
+ * @param {string} [params.createdAt] Fecha ISO para auditoria de las comidas creadas.
  * @returns {{ plannedMeals: import('./types.js').PlannedMeal[], missingSlots: import('./types.js').MealSlot[] }}
  * Comidas generadas y huecos que no tienen receta compatible.
  */
@@ -258,6 +267,7 @@ export function buildRandomMealsForSlots({
   slots,
   servings = 1,
   random = Math.random,
+  createdAt = new Date().toISOString(),
 }) {
   const plannedMeals = [];
   const missingSlots = [];
@@ -271,7 +281,6 @@ export function buildRandomMealsForSlots({
     }
 
     const selectedRecipe = candidates[Math.floor(random() * candidates.length)];
-    const now = new Date().toISOString();
     plannedMeals.push({
       id: createId('meal'),
       kind: 'recipe',
@@ -279,8 +288,8 @@ export function buildRandomMealsForSlots({
       mealType: slot.mealType,
       recipeId: selectedRecipe.id,
       servings,
-      createdAt: now,
-      updatedAt: now,
+      createdAt,
+      updatedAt: createdAt,
     });
   }
 
@@ -295,6 +304,7 @@ export function buildRandomMealsForSlots({
  * @param {Date} [params.referenceDate=new Date()] Fecha que se considera hoy.
  * @param {number} [params.servings=1] Raciones por comida.
  * @param {() => number} [params.random=Math.random] Fuente de aleatoriedad.
+ * @param {string} [params.createdAt] Fecha ISO para auditoria de las comidas creadas.
  * @returns {{ plannedMeals: import('./types.js').PlannedMeal[], missingSlots: Array<{date: string, mealType: import('./types.js').MealType}> }}
  * Plan generado y huecos sin receta compatible.
  */
@@ -303,12 +313,13 @@ export function buildRandomWeekPlan({
   referenceDate = new Date(),
   servings = 1,
   random = Math.random,
+  createdAt,
 }) {
   const slots = getNextSevenDates(referenceDate).flatMap((date) =>
     MEAL_TYPES.map((mealType) => ({ date, mealType })),
   );
 
-  return buildRandomMealsForSlots({ recipes, slots, servings, random });
+  return buildRandomMealsForSlots({ recipes, slots, servings, random, createdAt });
 }
 
 /**

@@ -4,14 +4,13 @@ import {
   buildRandomWeekPlan,
   createId,
   findMissingMealSlots,
-  getNextSevenDates,
   toISODate,
 } from '../../domain/planning.js';
-import { MEAL_TYPES } from '../../domain/types.js';
 import {
   cleanText,
   isNotePlannedMeal,
   isRecipePlannedMeal,
+  normalizeManualMealSlotInput,
   normalizePlanNoteInput,
   parsePositiveQuantity,
 } from './helpers.js';
@@ -34,19 +33,21 @@ export const plannedMealServiceMethods = {
    */
   async planNextWeek({ servings }) {
     const parsedServings = parsePositiveQuantity(servings, 'Las raciones deben ser mayores que cero.');
+    const referenceDate = this.now();
     const recipes = await this.database.getAll('recipes');
 
     if (recipes.length === 0) {
       throw new DomainError('Necesitas al menos una receta para planificar.', 'NO_RECIPES');
     }
 
-    await this.clearCurrentAndFutureMeals();
+    await this.clearCurrentAndFutureMeals(referenceDate);
 
     const result = buildRandomWeekPlan({
       recipes,
-      referenceDate: this.now(),
+      referenceDate,
       servings: parsedServings,
       random: this.random,
+      createdAt: referenceDate.toISOString(),
     });
 
     await this.database.bulkPut('plannedMeals', result.plannedMeals);
@@ -63,6 +64,7 @@ export const plannedMealServiceMethods = {
    */
   async completeWeekPlan({ servings }) {
     const parsedServings = parsePositiveQuantity(servings, 'Las raciones deben ser mayores que cero.');
+    const referenceDate = this.now();
     const [recipes, allMeals] = await Promise.all([
       this.database.getAll('recipes'),
       this.database.getAll('plannedMeals'),
@@ -72,11 +74,11 @@ export const plannedMealServiceMethods = {
       throw new DomainError('Necesitas al menos una receta para completar el plan.', 'NO_RECIPES');
     }
 
-    const today = toISODate(this.now());
+    const today = toISODate(referenceDate);
     const plannedMeals = allMeals.filter((meal) => meal.date >= today);
     const slots = findMissingMealSlots({
       plannedMeals,
-      referenceDate: this.now(),
+      referenceDate,
     });
 
     if (slots.length === 0) {
@@ -88,6 +90,7 @@ export const plannedMealServiceMethods = {
       slots,
       servings: parsedServings,
       random: this.random,
+      createdAt: referenceDate.toISOString(),
     });
 
     await this.database.bulkPut('plannedMeals', result.plannedMeals);
@@ -105,24 +108,21 @@ export const plannedMealServiceMethods = {
    * @returns {Promise<import('../../domain/types.js').PlannedMeal>} Comida creada.
    */
   async createPlannedMeal({ date, mealType, recipeId, servings }) {
-    const cleanDate = cleanText(date);
-    const cleanMealType = cleanText(mealType);
+    const referenceDate = this.now();
     const cleanRecipeId = cleanText(recipeId);
     const parsedServings = parsePositiveQuantity(servings, 'Las raciones deben ser mayores que cero.');
-    const allowedDates = getNextSevenDates(this.now());
-
-    if (!allowedDates.includes(cleanDate)) {
-      throw new DomainError('Solo puedes añadir comidas dentro de los proximos siete dias.', 'DATE_OUT_OF_PLAN');
-    }
-
-    if (!MEAL_TYPES.includes(cleanMealType)) {
-      throw new DomainError('La franja de comida no es valida.', 'MEAL_TYPE_INVALID');
-    }
 
     const [recipe, plannedMeals] = await Promise.all([
       this.database.get('recipes', cleanRecipeId),
       this.database.getAll('plannedMeals'),
     ]);
+    const { date: cleanDate, mealType: cleanMealType } = normalizeManualMealSlotInput({
+      date,
+      mealType,
+      plannedMeals,
+      referenceDate,
+      outOfPlanMessage: 'Solo puedes añadir comidas dentro de los proximos siete dias.',
+    });
 
     if (!recipe) {
       throw new DomainError('La receta no existe.', 'RECIPE_NOT_FOUND');
@@ -132,15 +132,7 @@ export const plannedMealServiceMethods = {
       throw new DomainError('La receta no esta indicada para esa franja.', 'RECIPE_NOT_COMPATIBLE');
     }
 
-    const occupiedMeal = plannedMeals.find(
-      (meal) => meal.date === cleanDate && meal.mealType === cleanMealType,
-    );
-
-    if (occupiedMeal) {
-      throw new DomainError('Ya existe una comida planificada para ese hueco.', 'PLANNED_MEAL_DUPLICATED');
-    }
-
-    const now = this.now().toISOString();
+    const now = referenceDate.toISOString();
     const plannedMeal = {
       id: createId('meal'),
       kind: 'recipe',
@@ -168,29 +160,18 @@ export const plannedMealServiceMethods = {
    * @returns {Promise<import('../../domain/types.js').PlannedMeal>} Entrada creada.
    */
   async createPlannedNote({ date, mealType, title, note = '' }) {
-    const cleanDate = cleanText(date);
-    const cleanMealType = cleanText(mealType);
+    const referenceDate = this.now();
     const { title: cleanTitle, note: cleanNote } = normalizePlanNoteInput({ title, note });
-    const allowedDates = getNextSevenDates(this.now());
-
-    if (!allowedDates.includes(cleanDate)) {
-      throw new DomainError('Solo puedes marcar no cocinar dentro de los proximos siete dias.', 'DATE_OUT_OF_PLAN');
-    }
-
-    if (!MEAL_TYPES.includes(cleanMealType)) {
-      throw new DomainError('La franja de comida no es valida.', 'MEAL_TYPE_INVALID');
-    }
-
     const plannedMeals = await this.database.getAll('plannedMeals');
-    const occupiedMeal = plannedMeals.find(
-      (meal) => meal.date === cleanDate && meal.mealType === cleanMealType,
-    );
+    const { date: cleanDate, mealType: cleanMealType } = normalizeManualMealSlotInput({
+      date,
+      mealType,
+      plannedMeals,
+      referenceDate,
+      outOfPlanMessage: 'Solo puedes marcar no cocinar dentro de los proximos siete dias.',
+    });
 
-    if (occupiedMeal) {
-      throw new DomainError('Ya existe una comida planificada para ese hueco.', 'PLANNED_MEAL_DUPLICATED');
-    }
-
-    const now = this.now().toISOString();
+    const now = referenceDate.toISOString();
     const plannedNote = {
       id: createId('meal'),
       kind: 'note',
@@ -337,10 +318,11 @@ export const plannedMealServiceMethods = {
   /**
    * Borra todas las comidas desde hoy en adelante.
    *
+   * @param {Date} [referenceDate=this.now()] Fecha usada como "hoy".
    * @returns {Promise<number>} Numero de comidas eliminadas.
    */
-  async clearCurrentAndFutureMeals() {
-    const today = toISODate(this.now());
+  async clearCurrentAndFutureMeals(referenceDate = this.now()) {
+    const today = toISODate(referenceDate);
     const deletedCount = await this.database.deleteWhere('plannedMeals', (meal) => meal.date >= today);
     await this.database.deleteWhere('shoppingItems', (shoppingItem) => shoppingItem.kind === 'generated');
 

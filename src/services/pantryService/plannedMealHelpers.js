@@ -1,5 +1,6 @@
 import { DomainError } from '../../domain/errors.js';
-import { PLAN_NOTE_TITLES } from '../../domain/types.js';
+import { getMealSlotKey, getNextSevenDates } from '../../domain/planning.js';
+import { MEAL_TYPES, PLAN_NOTE_TITLES } from '../../domain/types.js';
 import { cleanText } from './text.js';
 
 /**
@@ -59,6 +60,50 @@ export function normalizePlanNoteInput({ title, note }) {
   return {
     title: cleanTitle,
     note: cleanNote,
+  };
+}
+
+/**
+ * Valida fecha y franja para crear una ocupacion manual del plan semanal.
+ *
+ * @param {Object} params Datos de entrada.
+ * @param {string} params.date Fecha YYYY-MM-DD.
+ * @param {string} params.mealType Franja del dia.
+ * @param {import('../../domain/types.js').PlannedMeal[]} params.plannedMeals Comidas existentes.
+ * @param {Date} params.referenceDate Fecha usada como "hoy".
+ * @param {string} params.outOfPlanMessage Mensaje si la fecha esta fuera de la semana editable.
+ * @returns {import('../../domain/types.js').MealSlot} Hueco validado.
+ */
+export function normalizeManualMealSlotInput({
+  date,
+  mealType,
+  plannedMeals,
+  referenceDate,
+  outOfPlanMessage,
+}) {
+  const cleanDate = cleanText(date);
+  const cleanMealType = cleanText(mealType);
+
+  if (!getNextSevenDates(referenceDate).includes(cleanDate)) {
+    throw new DomainError(outOfPlanMessage, 'DATE_OUT_OF_PLAN');
+  }
+
+  if (!MEAL_TYPES.includes(cleanMealType)) {
+    throw new DomainError('La franja de comida no es valida.', 'MEAL_TYPE_INVALID');
+  }
+
+  const slotKey = getMealSlotKey(cleanDate, cleanMealType);
+  const occupiedMeal = plannedMeals.find(
+    (meal) => getMealSlotKey(meal.date, meal.mealType) === slotKey,
+  );
+
+  if (occupiedMeal) {
+    throw new DomainError('Ya existe una comida planificada para ese hueco.', 'PLANNED_MEAL_DUPLICATED');
+  }
+
+  return {
+    date: cleanDate,
+    mealType: cleanMealType,
   };
 }
 

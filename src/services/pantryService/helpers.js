@@ -1,6 +1,7 @@
 export {
   isNotePlannedMeal,
   isRecipePlannedMeal,
+  normalizeManualMealSlotInput,
   normalizePlanNoteInput,
   normalizePlanNoteTitle,
   normalizePlannedMeals,
