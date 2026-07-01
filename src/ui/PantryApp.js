@@ -17,6 +17,10 @@ import {
   getPwaInstallPromptState,
   watchPwaInstallPrompt,
 } from '../pwa/installPrompt.js';
+import {
+  readStorageValue,
+  writeStorageValue,
+} from '../storage/browserStorage.js';
 
 const APP_ICON_URL = `${import.meta.env.BASE_URL}icons/despensapp-icon.svg`;
 const PENDING_MEALS_OMITTED_DATE_STORAGE_KEY = 'despensapp.pendingMealsOmittedDate';
@@ -328,11 +332,7 @@ export class PantryApp {
  * @returns {string} Fecha ISO corta guardada, si existe.
  */
 function readPendingMealsOmittedDate() {
-  try {
-    return globalThis.localStorage?.getItem(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY) ?? '';
-  } catch {
-    return '';
-  }
+  return readStorageValue(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY) ?? '';
 }
 
 /**
@@ -341,11 +341,7 @@ function readPendingMealsOmittedDate() {
  * @param {string} isoDate Fecha YYYY-MM-DD.
  */
 function writePendingMealsOmittedDate(isoDate) {
-  try {
-    globalThis.localStorage?.setItem(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY, isoDate);
-  } catch {
-    // La omision diaria es una mejora de UX; la app puede continuar sin almacenamiento.
-  }
+  writeStorageValue(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY, isoDate);
 }
 
 Object.assign(
