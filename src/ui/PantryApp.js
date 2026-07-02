@@ -1,5 +1,12 @@
 import { DomainError } from '../domain/errors.js';
+import { toISODate } from '../domain/planning.js';
+import { actionSheetDragMethods } from './events/actionSheetDrag.js';
+import { clickActionMethods } from './events/clickActions.js';
+import { formSubmitMethods } from './events/formSubmit.js';
+import { inputEventMethods } from './events/inputEvents.js';
+import { recipeFormStateMethods } from './events/recipeFormState.js';
 import { commonRenderMethods } from './render/common.js';
+import { installPromptViewMethods } from './render/installPromptView.js';
 import { pantryViewMethods } from './render/pantryView.js';
 import { planViewMethods } from './render/planView.js';
 import { recipeViewMethods } from './render/recipeView.js';
@@ -7,12 +14,16 @@ import { settingsViewMethods } from './render/settingsView.js';
 import { shoppingViewMethods } from './render/shoppingView.js';
 import { createIngredientRow, createUiId } from './uiState.js';
 import {
-  dismissPwaInstallPrompt,
-  getPwaInstallPromptCopy,
   getPwaInstallPromptState,
-  promptPwaInstall,
   watchPwaInstallPrompt,
 } from '../pwa/installPrompt.js';
+import {
+  readStorageValue,
+  writeStorageValue,
+} from '../storage/browserStorage.js';
+
+const APP_ICON_URL = `${import.meta.env.BASE_URL}icons/despensapp-icon.svg`;
+const PENDING_MEALS_OMITTED_DATE_STORAGE_KEY = 'despensapp.pendingMealsOmittedDate';
 
 /**
  * Controlador de UI de la SPA.
@@ -32,8 +43,9 @@ export class PantryApp {
     this.service = service;
     this.toastTimeoutId = null;
     this.unwatchInstallPrompt = null;
+    this.actionSheetDrag = null;
     this.state = {
-      activeView: 'pantry',
+      activeView: 'plan',
       dashboard: null,
       installPrompt: getPwaInstallPromptState(),
       installPromptVisible: false,
@@ -42,13 +54,24 @@ export class PantryApp {
       pantryFormOpen: false,
       recipeFormOpen: false,
       planActionsOpen: false,
+      pendingMealsModalOpen: false,
+      pendingMealsOmittedDate: readPendingMealsOmittedDate(),
+      shoppingExtraFormOpen: false,
+      settingsImportOpen: false,
+      settingsInstallOpen: false,
       selectedPlanDate: null,
+      activeMealSlotKey: null,
       activeNoteSlotKey: null,
+      expandedPantryItemId: null,
       editingPantryItemId: null,
+      deletingPantryItemId: null,
+      createRecipeDraft: null,
       ingredientRows: [createIngredientRow()],
       editingRecipeId: null,
       editRecipeDraft: null,
       editIngredientRows: [],
+      viewingRecipeId: null,
+      deletingRecipeId: null,
       editingPlannedMealId: null,
       toast: null,
       isBusy: false,
@@ -62,9 +85,14 @@ export class PantryApp {
    */
   async start() {
     this.root.addEventListener('click', (event) => this.handleClick(event));
+    this.root.addEventListener('keydown', (event) => this.handleKeyDown(event));
     this.root.addEventListener('submit', (event) => this.handleSubmit(event));
     this.root.addEventListener('change', (event) => this.handleChange(event));
     this.root.addEventListener('input', (event) => this.handleInput(event));
+    this.root.addEventListener('pointerdown', (event) => this.handleActionSheetPointerDown(event));
+    this.root.addEventListener('pointermove', (event) => this.handleActionSheetPointerMove(event));
+    this.root.addEventListener('pointerup', (event) => this.handleActionSheetPointerUp(event));
+    this.root.addEventListener('pointercancel', (event) => this.handleActionSheetPointerCancel(event));
     this.unwatchInstallPrompt = watchPwaInstallPrompt((installPrompt) => {
       this.state.installPrompt = installPrompt;
       this.state.installPromptVisible = installPrompt.shouldShowPrompt;
@@ -93,47 +121,35 @@ export class PantryApp {
     const dashboard = this.state.dashboard;
 
     if (!dashboard) {
-      this.root.innerHTML = '<main class="app-shell"><p>Cargando...</p></main>';
+      this.root.innerHTML = '<main class="app-shell"><p class="loading-state">Cargando...</p></main>';
       return;
     }
 
-    const logoUrl = `${import.meta.env.BASE_URL}icons/despensapp-icon.svg`;
+    this.syncPendingMealsModalState(dashboard);
 
     this.root.innerHTML = `
       <div class="app-shell">
         <header class="app-header">
-          <div class="brand-row">
-            <img class="brand-logo" src="${logoUrl}" alt="" aria-hidden="true" />
-            <div class="brand-copy">
-              <p class="app-kicker">Despensa local</p>
-              <h1>DespensApp</h1>
-            </div>
-          </div>
+          <img class="app-header-logo" src="${APP_ICON_URL}" alt="" aria-hidden="true" />
+          <h1>DespensApp</h1>
           <button
-            class="settings-button ${this.state.activeView === 'settings' ? 'is-active' : ''}"
+            class="header-icon-button ${this.state.activeView === 'settings' ? 'is-active' : ''}"
             type="button"
             data-view="settings"
             aria-label="Abrir configuracion"
             aria-pressed="${this.state.activeView === 'settings'}"
           >
-            &#9881;
+            ${this.renderIcon('settings')}
           </button>
         </header>
 
-        <section class="summary-strip" aria-label="Resumen">
-          <span class="summary-item"><strong>${dashboard.pantryItems.length}</strong> alimentos</span>
-          <span class="summary-item"><strong>${dashboard.recipes.length}</strong> recetas</span>
-          <span class="summary-item"><strong>${dashboard.plannedMeals.length}</strong> plan</span>
-        </section>
-
-        ${this.renderPendingMeals(dashboard)}
         ${this.renderToast()}
         ${this.renderInstallPrompt()}
 
         <nav class="tabs" aria-label="Secciones principales">
+          ${this.renderTab('plan', 'Plan')}
           ${this.renderTab('pantry', 'Despensa')}
           ${this.renderTab('recipes', 'Recetas')}
-          ${this.renderTab('plan', 'Plan')}
           ${this.renderTab('shopping', 'Compra')}
         </nav>
 
@@ -142,569 +158,6 @@ export class PantryApp {
         </main>
       </div>
     `;
-  }
-
-  /**
-   * Gestiona clicks de botones y navegacion.
-   *
-   * @param {MouseEvent} event Evento de click.
-   * @returns {Promise<void>}
-   */
-  async handleClick(event) {
-    const actionElement = event.target.closest('[data-action]');
-    const viewElement = event.target.closest('[data-view]');
-
-    if (viewElement) {
-      this.state.activeView = viewElement.dataset.view;
-      this.render();
-      return;
-    }
-
-    if (!actionElement || this.state.isBusy) {
-      return;
-    }
-
-    const { action, id } = actionElement.dataset;
-
-    await this.runSafely(async () => {
-      let shouldRefresh = true;
-
-      if (action === 'dismiss-toast') {
-        this.dismissToast();
-        shouldRefresh = false;
-      }
-
-      if (action === 'dismiss-install-prompt') {
-        dismissPwaInstallPrompt();
-        this.state.installPrompt = getPwaInstallPromptState();
-        this.state.installPromptVisible = false;
-        shouldRefresh = false;
-      }
-
-      if (action === 'install-app') {
-        const result = await promptPwaInstall();
-
-        if (result?.outcome !== 'accepted') {
-          dismissPwaInstallPrompt();
-        }
-
-        this.state.installPrompt = getPwaInstallPromptState();
-        this.state.installPromptVisible = false;
-
-        if (result?.outcome === 'accepted') {
-          this.showToast('Instalacion iniciada.');
-        }
-        shouldRefresh = false;
-      }
-
-      if (action === 'export-backup') {
-        const backup = await this.service.exportBackup();
-        this.downloadBackup(backup);
-        this.showToast('Copia exportada.');
-        shouldRefresh = false;
-      }
-
-      if (action === 'delete-pantry-item') {
-        await this.service.deletePantryItem(id);
-        this.showToast('Alimento eliminado.');
-      }
-
-      if (action === 'show-pantry-form') {
-        this.state.pantryFormOpen = true;
-        shouldRefresh = false;
-      }
-
-      if (action === 'hide-pantry-form') {
-        this.state.pantryFormOpen = false;
-        shouldRefresh = false;
-      }
-
-      if (action === 'clear-pantry-search') {
-        this.state.pantrySearch = '';
-        shouldRefresh = false;
-      }
-
-      if (action === 'edit-pantry-item') {
-        this.state.editingPantryItemId = id;
-        shouldRefresh = false;
-      }
-
-      if (action === 'cancel-edit-pantry-item') {
-        this.state.editingPantryItemId = null;
-        shouldRefresh = false;
-      }
-
-      if (action === 'delete-recipe') {
-        await this.service.deleteRecipe(id);
-        this.showToast('Receta eliminada.');
-      }
-
-      if (action === 'show-recipe-form') {
-        this.state.recipeFormOpen = true;
-        shouldRefresh = false;
-      }
-
-      if (action === 'hide-recipe-form') {
-        this.state.recipeFormOpen = false;
-        shouldRefresh = false;
-      }
-
-      if (action === 'clear-recipe-search') {
-        this.state.recipeSearch = '';
-        shouldRefresh = false;
-      }
-
-      if (action === 'edit-recipe') {
-        const recipe = this.state.dashboard.recipes.find((candidate) => candidate.id === id);
-
-        if (recipe) {
-          this.state.editingRecipeId = recipe.id;
-          this.state.editRecipeDraft = {
-            name: recipe.name,
-            mealTypes: [...recipe.mealTypes],
-          };
-          this.state.editIngredientRows = recipe.ingredients.map((ingredient) =>
-            createIngredientRow({
-              pantryItemId: ingredient.pantryItemId,
-              quantity: String(ingredient.quantity),
-            }),
-          );
-        }
-        shouldRefresh = false;
-      }
-
-      if (action === 'cancel-edit-recipe') {
-        this.state.editingRecipeId = null;
-        this.state.editRecipeDraft = null;
-        this.state.editIngredientRows = [];
-        shouldRefresh = false;
-      }
-
-      if (action === 'delete-planned-meal') {
-        await this.service.deletePlannedMeal(id);
-        this.showToast('Comida eliminada del plan.');
-      }
-
-      if (action === 'delete-shopping-extra') {
-        await this.service.deleteShoppingExtra(id);
-        this.showToast('Extra eliminado.');
-      }
-
-      if (action === 'apply-shopping-purchase') {
-        const summary = await this.service.applyShoppingPurchase();
-        const createdText =
-          summary.createdPantryItems > 0 ? ` ${summary.createdPantryItems} alimentos nuevos.` : '';
-        this.showToast(`${summary.purchasedItems} compras sumadas a la despensa.${createdText}`);
-      }
-
-      if (action === 'edit-planned-meal') {
-        this.state.editingPlannedMealId = id;
-        shouldRefresh = false;
-      }
-
-      if (action === 'cancel-edit-planned-meal') {
-        this.state.editingPlannedMealId = null;
-        shouldRefresh = false;
-      }
-
-      if (action === 'clear-plan') {
-        const deletedCount = await this.service.clearCurrentAndFutureMeals();
-        this.state.planActionsOpen = false;
-        this.showToast(`${deletedCount} comidas eliminadas del plan.`);
-      }
-
-      if (action === 'show-plan-actions') {
-        this.state.planActionsOpen = true;
-        shouldRefresh = false;
-      }
-
-      if (action === 'hide-plan-actions') {
-        this.state.planActionsOpen = false;
-        shouldRefresh = false;
-      }
-
-      if (action === 'scroll-plan-day') {
-        this.state.selectedPlanDate = actionElement.dataset.date;
-        shouldRefresh = false;
-      }
-
-      if (action === 'show-note-slot') {
-        this.state.activeNoteSlotKey = actionElement.dataset.slotKey;
-        shouldRefresh = false;
-      }
-
-      if (action === 'hide-note-slot') {
-        this.state.activeNoteSlotKey = null;
-        shouldRefresh = false;
-      }
-
-      if (action === 'clear-all-data') {
-        if (!window.confirm('Borrar todo eliminara despensa, recetas, planificacion y compra.')) {
-          shouldRefresh = false;
-        } else {
-          const summary = await this.service.clearAllData();
-          this.state.editingPantryItemId = null;
-          this.state.editingRecipeId = null;
-          this.state.editRecipeDraft = null;
-          this.state.editIngredientRows = [];
-          this.state.editingPlannedMealId = null;
-          this.state.activeNoteSlotKey = null;
-          this.state.pantrySearch = '';
-          this.state.recipeSearch = '';
-          this.state.pantryFormOpen = true;
-          this.state.recipeFormOpen = true;
-          this.state.planActionsOpen = false;
-          this.showToast(
-            `Eliminados ${summary.pantryItems} alimentos, ${summary.recipes} recetas, ${summary.plannedMeals} planes y ${summary.shoppingItems} compras.`,
-          );
-        }
-      }
-
-      if (action === 'resolve-meal') {
-        await this.service.resolvePastMeal(id, actionElement.dataset.cooked === 'true');
-        this.showToast('Comida pendiente resuelta.');
-      }
-
-      if (action === 'add-ingredient-row') {
-        this.state.ingredientRows.push(createIngredientRow());
-        shouldRefresh = false;
-      }
-
-      if (action === 'remove-ingredient-row') {
-        this.state.ingredientRows = this.state.ingredientRows.filter((row) => row.id !== id);
-
-        if (this.state.ingredientRows.length === 0) {
-          this.state.ingredientRows.push(createIngredientRow());
-        }
-        shouldRefresh = false;
-      }
-
-      if (action === 'add-edit-ingredient-row') {
-        this.syncEditIngredientRows(actionElement.closest('form'));
-        this.state.editIngredientRows.push(createIngredientRow());
-        shouldRefresh = false;
-      }
-
-      if (action === 'remove-edit-ingredient-row') {
-        this.syncEditIngredientRows(actionElement.closest('form'));
-        this.state.editIngredientRows = this.state.editIngredientRows.filter((row) => row.id !== id);
-
-        if (this.state.editIngredientRows.length === 0) {
-          this.state.editIngredientRows.push(createIngredientRow());
-        }
-        shouldRefresh = false;
-      }
-
-      if (shouldRefresh) {
-        await this.refresh();
-      } else {
-        this.render();
-      }
-
-      if (action === 'scroll-plan-day') {
-        this.scrollToPlanDay(actionElement.dataset.date);
-      }
-    });
-  }
-
-  /**
-   * Gestiona formularios de alta y planificacion.
-   *
-   * @param {SubmitEvent} event Evento de submit.
-   * @returns {Promise<void>}
-   */
-  async handleSubmit(event) {
-    event.preventDefault();
-
-    const form = event.target;
-
-    if (this.state.isBusy) {
-      return;
-    }
-
-    await this.runSafely(async () => {
-      if (form.matches('[data-form="pantry-item"]')) {
-        const data = new FormData(form);
-        await this.service.createPantryItem({
-          name: data.get('name'),
-          quantity: data.get('quantity'),
-          unit: data.get('unit'),
-        });
-        form.reset();
-        this.state.pantryFormOpen = false;
-        this.showToast('Alimento anadido.');
-      }
-
-      if (form.matches('[data-form="pantry-stock"]')) {
-        const data = new FormData(form);
-        const stockAction = event.submitter?.dataset.stockAction ?? 'add';
-
-        if (stockAction === 'subtract') {
-          await this.service.subtractPantryItemQuantity(data.get('pantryItemId'), data.get('quantity'));
-        } else {
-          await this.service.addPantryItemQuantity(data.get('pantryItemId'), data.get('quantity'));
-        }
-
-        form.reset();
-        this.showToast('Stock actualizado.');
-      }
-
-      if (form.matches('[data-form="pantry-item-edit"]')) {
-        const data = new FormData(form);
-        await this.service.updatePantryItem(data.get('pantryItemId'), {
-          name: data.get('name'),
-          quantity: data.get('quantity'),
-          unit: data.get('unit'),
-          recipeIngredientUpdates: this.readPantryRecipeUpdatesFromForm(data),
-        });
-        this.state.editingPantryItemId = null;
-        this.showToast('Alimento actualizado.');
-      }
-
-      if (form.matches('[data-form="recipe"]')) {
-        const data = new FormData(form);
-        await this.service.createRecipe({
-          name: data.get('name'),
-          mealTypes: data.getAll('mealTypes'),
-          ingredients: this.readIngredientsFromForm(data),
-        });
-        this.state.ingredientRows = [createIngredientRow()];
-        this.state.recipeFormOpen = false;
-        this.showToast('Receta creada.');
-      }
-
-      if (form.matches('[data-form="recipe-edit"]')) {
-        const data = new FormData(form);
-        await this.service.updateRecipe(data.get('recipeId'), {
-          name: data.get('name'),
-          mealTypes: data.getAll('mealTypes'),
-          ingredients: this.readIngredientsFromForm(data),
-        });
-        this.state.editingRecipeId = null;
-        this.state.editRecipeDraft = null;
-        this.state.editIngredientRows = [];
-        this.showToast('Receta actualizada.');
-      }
-
-      if (form.matches('[data-form="plan-week"]')) {
-        const data = new FormData(form);
-        const mode = event.submitter?.dataset.planMode ?? 'reset';
-        const result =
-          mode === 'complete'
-            ? await this.service.completeWeekPlan({ servings: data.get('servings') })
-            : await this.service.planNextWeek({ servings: data.get('servings') });
-        const skippedMessage =
-          result.missingSlots.length > 0 ? ` ${result.missingSlots.length} huecos sin receta compatible.` : '';
-        const createdMessage =
-          mode === 'complete'
-            ? `${result.plannedMeals.length} huecos completados.`
-            : 'Semana planificada.';
-        this.state.planActionsOpen = false;
-        this.showToast(`${createdMessage}${skippedMessage}`);
-      }
-
-      if (form.matches('[data-form="planned-meal"]')) {
-        const data = new FormData(form);
-        await this.service.createPlannedMeal({
-          date: data.get('date'),
-          mealType: data.get('mealType'),
-          recipeId: data.get('recipeId'),
-          servings: data.get('servings'),
-        });
-        this.showToast('Comida anadida al plan.');
-      }
-
-      if (form.matches('[data-form="planned-meal-edit"]')) {
-        const data = new FormData(form);
-        await this.service.updatePlannedMeal(data.get('plannedMealId'), {
-          recipeId: data.get('recipeId'),
-          servings: data.get('servings'),
-        });
-        this.state.editingPlannedMealId = null;
-        this.showToast('Comida actualizada.');
-      }
-
-      if (form.matches('[data-form="planned-note"]')) {
-        const data = new FormData(form);
-        await this.service.createPlannedNote({
-          date: data.get('date'),
-          mealType: data.get('mealType'),
-          title: data.get('title'),
-          note: data.get('note'),
-        });
-        this.state.activeNoteSlotKey = null;
-        this.showToast('Hueco marcado como no cocinar.');
-      }
-
-      if (form.matches('[data-form="planned-note-edit"]')) {
-        const data = new FormData(form);
-        await this.service.updatePlannedNote(data.get('plannedMealId'), {
-          title: data.get('title'),
-          note: data.get('note'),
-        });
-        this.state.editingPlannedMealId = null;
-        this.showToast('No cocinar actualizado.');
-      }
-
-      if (form.matches('[data-form="import-backup"]')) {
-        const file = form.elements.backupFile.files[0];
-
-        if (!file) {
-          throw new DomainError('Selecciona un archivo JSON para importar.', 'BACKUP_FILE_REQUIRED');
-        }
-
-        if (!window.confirm('Importar esta copia reemplazara los datos actuales.')) {
-          return;
-        }
-
-        const summary = await this.service.importBackup(await file.text());
-        form.reset();
-        this.state.activeView = 'settings';
-        this.showToast(
-          `Importados ${summary.pantryItems} alimentos, ${summary.recipes} recetas, ${summary.plannedMeals} comidas y ${summary.shoppingItems} compras.`,
-        );
-      }
-
-      if (form.matches('[data-form="shopping-extra"]')) {
-        const data = new FormData(form);
-        await this.service.createShoppingExtra({
-          name: data.get('name'),
-          quantity: data.get('quantity'),
-          unit: data.get('unit'),
-        });
-        form.reset();
-        this.showToast('Extra anadido a la compra.');
-      }
-
-      await this.refresh();
-    });
-  }
-
-  /**
-   * Mantiene el estado de filas dinamicas de ingredientes al cambiar selects.
-   *
-   * @param {Event} event Evento change.
-   */
-  async handleChange(event) {
-    const shoppingCheck = event.target.closest('[data-shopping-check]');
-
-    if (shoppingCheck) {
-      if (this.state.isBusy) {
-        return;
-      }
-
-      await this.runSafely(async () => {
-        await this.service.setShoppingItemChecked(shoppingCheck.value, shoppingCheck.checked);
-        await this.refresh();
-      });
-      return;
-    }
-
-    const rowElement = event.target.closest('[data-ingredient-row]');
-
-    if (rowElement) {
-      const row = this.state.ingredientRows.find((ingredientRow) => ingredientRow.id === rowElement.dataset.ingredientRow);
-
-      if (!row) {
-        return;
-      }
-
-      if (event.target.matches('[name="ingredientItem"]')) {
-        row.pantryItemId = event.target.value;
-      }
-
-      if (event.target.matches('[name="ingredientQuantity"]')) {
-        row.quantity = event.target.value;
-      }
-
-      return;
-    }
-
-    const editRowElement = event.target.closest('[data-edit-ingredient-row]');
-
-    if (!editRowElement) {
-      return;
-    }
-
-    const editRow = this.state.editIngredientRows.find(
-      (ingredientRow) => ingredientRow.id === editRowElement.dataset.editIngredientRow,
-    );
-
-    if (!editRow) {
-      return;
-    }
-
-    if (event.target.matches('[name="ingredientItem"]')) {
-      editRow.pantryItemId = event.target.value;
-    }
-
-    if (event.target.matches('[name="ingredientQuantity"]')) {
-      editRow.quantity = event.target.value;
-    }
-  }
-
-  /**
-   * Filtra listas locales mientras el usuario escribe en los buscadores.
-   *
-   * @param {InputEvent} event Evento de input.
-   */
-  handleInput(event) {
-    const searchInput = event.target.closest('[data-search]');
-
-    if (!searchInput) {
-      return;
-    }
-
-    const searchTarget = searchInput.dataset.search;
-    const selectionStart = searchInput.selectionStart ?? searchInput.value.length;
-    const selectionEnd = searchInput.selectionEnd ?? searchInput.value.length;
-
-    if (searchTarget === 'pantry') {
-      this.state.pantrySearch = searchInput.value;
-    }
-
-    if (searchTarget === 'recipe') {
-      this.state.recipeSearch = searchInput.value;
-    }
-
-    this.render();
-    this.restoreSearchFocus(searchTarget, selectionStart, selectionEnd);
-  }
-
-  /**
-   * Devuelve el foco al buscador tras re-renderizar la lista filtrada.
-   *
-   * @param {string} searchTarget Buscador que disparo el render.
-   * @param {number} selectionStart Inicio de seleccion.
-   * @param {number} selectionEnd Fin de seleccion.
-   */
-  restoreSearchFocus(searchTarget, selectionStart, selectionEnd) {
-    const searchInput = this.root.querySelector(`[data-search="${searchTarget}"]`);
-
-    if (!searchInput) {
-      return;
-    }
-
-    searchInput.focus({ preventScroll: true });
-
-    if (typeof searchInput.setSelectionRange === 'function') {
-      searchInput.setSelectionRange(selectionStart, selectionEnd);
-    }
-  }
-
-  /**
-   * Desplaza la planificacion hasta el dia indicado.
-   *
-   * @param {string} date Fecha YYYY-MM-DD.
-   */
-  scrollToPlanDay(date) {
-    const dayElement = this.root.querySelector(`[data-plan-day="${date}"]`);
-
-    if (!dayElement) {
-      return;
-    }
-
-    dayElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /**
@@ -734,71 +187,19 @@ export class PantryApp {
   }
 
   /**
-   * Lee ingredientes desde FormData preservando las filas dinamicas.
-   *
-   * @param {FormData} data Datos del formulario.
-   * @returns {import('../domain/types.js').RecipeIngredient[]} Ingredientes.
-   */
-  readIngredientsFromForm(data) {
-    const itemIds = data.getAll('ingredientItem');
-    const quantities = data.getAll('ingredientQuantity');
-
-    return itemIds.map((pantryItemId, index) => ({
-      pantryItemId,
-      quantity: quantities[index],
-    }));
-  }
-
-  /**
-   * Lee cantidades de recetas afectadas al editar un alimento.
-   *
-   * @param {FormData} data Datos del formulario.
-   * @returns {Array<{recipeId: string, quantity: FormDataEntryValue}>} Cantidades por receta.
-   */
-  readPantryRecipeUpdatesFromForm(data) {
-    const recipeIds = data.getAll('recipeIngredientRecipeId');
-    const quantities = data.getAll('recipeIngredientQuantity');
-
-    return recipeIds.map((recipeId, index) => ({
-      recipeId,
-      quantity: quantities[index],
-    }));
-  }
-
-  /**
-   * Sincroniza filas de ingredientes de edicion desde el formulario visible.
-   *
-   * @param {HTMLFormElement | null} form Formulario de edicion.
-   */
-  syncEditIngredientRows(form) {
-    if (!form) {
-      return;
-    }
-
-    const formData = new FormData(form);
-    this.state.editRecipeDraft = {
-      name: formData.get('name'),
-      mealTypes: formData.getAll('mealTypes'),
-    };
-    this.state.editIngredientRows = [...form.querySelectorAll('[data-edit-ingredient-row]')].map((rowElement) => ({
-      id: rowElement.dataset.editIngredientRow,
-      pantryItemId: rowElement.querySelector('[name="ingredientItem"]').value,
-      quantity: rowElement.querySelector('[name="ingredientQuantity"]').value,
-    }));
-  }
-
-  /**
    * Guarda un mensaje temporal y programa su cierre automatico.
    *
    * @param {string} message Mensaje.
    * @param {'success' | 'error'} [type='success'] Tipo visual.
+   * @param {{undo?: {kind: string, payload: unknown}}} [options] Opciones del aviso.
    */
-  showToast(message, type = 'success') {
+  showToast(message, type = 'success', options = {}) {
     this.clearToastTimeout();
     this.state.toast = {
       id: createUiId('toast'),
       message,
       type,
+      undo: options.undo ?? null,
     };
     this.toastTimeoutId = window.setTimeout(() => {
       this.dismissToast();
@@ -853,94 +254,105 @@ export class PantryApp {
   }
 
   /**
-   * Renderiza el aviso de instalacion PWA cuando procede.
+   * Abre automaticamente la confirmacion de comidas al entrar en Plan.
    *
-   * @returns {string} HTML del aviso.
+   * @param {import('../domain/types.js').DashboardSnapshot} dashboard Snapshot.
    */
-  renderInstallPrompt() {
-    const installPrompt = this.state.installPrompt;
-
-    if (!this.state.installPromptVisible || !installPrompt?.shouldShowPrompt) {
-      return '';
+  syncPendingMealsModalState(dashboard) {
+    if (dashboard.pendingMeals.length === 0 || this.state.activeView !== 'plan') {
+      this.state.pendingMealsModalOpen = false;
+      return;
     }
 
-    return `
-      <section class="install-prompt-backdrop" role="presentation">
-        ${this.renderInstallPromptCard({ variant: 'modal' })}
-      </section>
-    `;
-  }
-
-  /**
-   * Renderiza la seccion estatica de instalacion en configuracion.
-   *
-   * @returns {string} HTML de la seccion o cadena vacia.
-   */
-  renderInstallSettingsPanel() {
-    if (this.state.installPrompt?.isInstalled) {
-      return '';
+    if (this.state.pendingMealsModalOpen) {
+      return;
     }
 
-    return this.renderInstallPromptCard({ variant: 'settings' });
+    if (this.state.pendingMealsOmittedDate !== toISODate(new Date())) {
+      this.openPendingMealsModal();
+    }
   }
 
   /**
-   * Renderiza la tarjeta compartida de instalacion PWA.
-   *
-   * @param {{variant: 'modal' | 'settings'}} options Opciones de render.
-   * @returns {string} HTML de la tarjeta.
+   * Muestra la modal de confirmacion cerrando otras hojas del plan.
    */
-  renderInstallPromptCard({ variant }) {
-    const installPrompt = this.state.installPrompt;
-    const copy = getPwaInstallPromptCopy(installPrompt);
-    const isModal = variant === 'modal';
-    const titleId = isModal ? 'install-prompt-title' : 'install-settings-title';
-    const containerTag = isModal ? 'div' : 'section';
-    const containerAttributes = isModal
-      ? `class="install-prompt" role="dialog" aria-modal="true" aria-labelledby="${titleId}"`
-      : `class="panel install-prompt install-prompt-static" aria-labelledby="${titleId}"`;
-    const actions = [
-      installPrompt.canUseNativePrompt
-        ? `<button class="button" type="button" data-action="install-app">${copy.nativeButtonLabel}</button>`
-        : '',
-      isModal ? '<button class="button ghost" type="button" data-action="dismiss-install-prompt">Ahora no</button>' : '',
-    ].filter(Boolean);
-
-    return `
-      <${containerTag} ${containerAttributes}>
-        <div>
-          <p class="eyebrow">Acceso directo</p>
-          <h2 id="${titleId}">${copy.title}</h2>
-        </div>
-        <ol class="install-steps">
-          ${copy.steps.map((step) => `<li>${step}</li>`).join('')}
-        </ol>
-        ${actions.length > 0 ? `<div class="install-actions">${actions.join('')}</div>` : ''}
-      </${containerTag}>
-    `;
+  openPendingMealsModal() {
+    this.state.pendingMealsModalOpen = true;
+    this.state.planActionsOpen = false;
+    this.state.activeMealSlotKey = null;
+    this.state.activeNoteSlotKey = null;
+    this.state.editingPlannedMealId = null;
   }
 
   /**
-   * Descarga un backup como archivo JSON.
-   *
-   * @param {import('../domain/types.js').PantryBackup} backup Backup exportado.
+   * Omite la confirmacion de comidas hasta el siguiente dia natural.
    */
-  downloadBackup(backup) {
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    const exportedDate = backup.exportedAt.slice(0, 10);
+  omitPendingMealsForToday() {
+    const today = toISODate(new Date());
 
-    link.href = url;
-    link.download = `despensapp-backup-${exportedDate}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    this.state.pendingMealsOmittedDate = today;
+    this.state.pendingMealsModalOpen = false;
+    writePendingMealsOmittedDate(today);
   }
+
+  /**
+   * Ejecuta la operacion inversa guardada en un snackbar.
+   *
+   * @param {{kind: string, payload: unknown}} undo Operacion a revertir.
+   * @returns {Promise<void>}
+   */
+  async applyToastUndo(undo) {
+    if (undo.kind === 'created-pantry-item') {
+      await this.service.deletePantryItem(undo.payload.id);
+      return;
+    }
+
+    if (undo.kind === 'deleted-pantry-item') {
+      await this.service.restorePantryItem(undo.payload);
+      return;
+    }
+
+    if (undo.kind === 'created-recipe') {
+      await this.service.deleteRecipe(undo.payload.id);
+      return;
+    }
+
+    if (undo.kind === 'deleted-recipe') {
+      await this.service.restoreRecipe(undo.payload);
+      return;
+    }
+
+    throw new Error(`Accion de deshacer no soportada: ${undo.kind}`);
+  }
+}
+
+/**
+ * Lee la fecha en la que el usuario omitio la confirmacion de comidas.
+ *
+ * @returns {string} Fecha ISO corta guardada, si existe.
+ */
+function readPendingMealsOmittedDate() {
+  return readStorageValue(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY) ?? '';
+}
+
+/**
+ * Persiste la fecha en la que se omite la confirmacion de comidas.
+ *
+ * @param {string} isoDate Fecha YYYY-MM-DD.
+ */
+function writePendingMealsOmittedDate(isoDate) {
+  writeStorageValue(PENDING_MEALS_OMITTED_DATE_STORAGE_KEY, isoDate);
 }
 
 Object.assign(
   PantryApp.prototype,
+  actionSheetDragMethods,
+  clickActionMethods,
+  formSubmitMethods,
+  inputEventMethods,
+  recipeFormStateMethods,
   commonRenderMethods,
+  installPromptViewMethods,
   pantryViewMethods,
   recipeViewMethods,
   planViewMethods,

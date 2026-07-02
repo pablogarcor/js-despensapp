@@ -1,45 +1,50 @@
-import { MEAL_TYPE_LABELS, PLAN_NOTE_TITLES } from '../../domain/types.js';
-import { escapeAttribute, escapeHtml, formatDate, formatQuantity, getPlanDaySummaries } from '../renderUtils.js';
+import { fromISODate } from '../../domain/planning.js';
+import { getPlanDaySummaries } from '../renderUtils.js';
+import { planGroupRenderMethods } from './planGroupsView.js';
+import { plannedMealEditorRenderMethods } from './plannedMealEditorView.js';
 
 /**
- * Metodos de render de planificacion, lista de compra y comidas.
+ * Metodos de render de la vista principal de planificacion.
  */
 export const planViewMethods = {
   renderPlanView(dashboard) {
     const isActionsOpen = this.state.planActionsOpen;
+    const days = getPlanDaySummaries(dashboard);
+    const planRange = formatPlanRange(days);
 
     return `
-      <section class="panel action-panel plan-toolbar ${isActionsOpen ? '' : 'is-collapsed'}">
+      <section class="panel action-panel plan-toolbar">
         <div class="section-heading">
           <div>
             <p class="eyebrow">Siguiente semana</p>
-            <h2>Planificacion</h2>
+            <h3>Huecos del plan</h3>
           </div>
-          <button class="button ghost small" type="button" data-action="${isActionsOpen ? 'hide-plan-actions' : 'show-plan-actions'}">
-            ${isActionsOpen ? 'Ocultar' : 'Acciones'}
-          </button>
         </div>
 
         ${this.renderPlanDayStrip(dashboard)}
-
-        ${
-          isActionsOpen
-            ? `
-              <form class="plan-actions" data-form="plan-week">
-                <label>
-                  Raciones por comida
-                  <input name="servings" type="number" inputmode="decimal" min="0.5" step="0.5" value="1" required />
-                </label>
-                <button class="button" type="submit" data-plan-mode="reset">Planificar semana</button>
-                <button class="button ghost" type="submit" data-plan-mode="complete">Completar huecos</button>
-                <button class="button ghost" type="button" data-action="clear-plan">Vaciar plan</button>
-              </form>
-            `
-            : ''
-        }
       </section>
 
+      ${this.renderPendingMeals(dashboard)}
+
+      ${isActionsOpen ? this.renderPlanActionsSheet(dashboard) : ''}
+      ${
+        isActionsOpen
+          ? ''
+          : this.renderFloatingActionButton({
+              action: 'show-plan-actions',
+              label: 'Acciones del plan',
+              icon: 'action',
+              className: 'plan-fab',
+            })
+      }
+      ${this.renderPlannedMealSheet(dashboard)}
+
       ${this.renderShoppingPlanSummary(dashboard)}
+
+      <section class="plan-list-heading">
+        <h2>Plan Semanal</h2>
+        ${planRange ? `<span class="plan-range">${planRange}</span>` : ''}
+      </section>
 
       <section class="list-section" aria-label="Comidas planificadas">
         ${
@@ -52,256 +57,73 @@ export const planViewMethods = {
     `;
   },
 
-  renderPlanDayStrip(dashboard) {
-    const days = getPlanDaySummaries(dashboard);
+  renderPlanActionsSheet(dashboard) {
+    const hasPendingMeals = dashboard.pendingMeals.length > 0;
 
-    if (days.length === 0) {
-      return '';
-    }
-
-    return `
-      <nav class="plan-day-strip" aria-label="Dias del plan">
-        ${days.map((day) => `
-          <button
-            class="plan-day-chip ${day.statusClass} ${this.state.selectedPlanDate === day.date ? 'is-selected' : ''}"
-            type="button"
-            data-action="scroll-plan-day"
-            data-date="${escapeAttribute(day.date)}"
-            aria-label="Ir a ${escapeAttribute(day.longLabel)}"
-          >
-            <span>${escapeHtml(day.weekday)}</span>
-            <strong>${escapeHtml(day.dayNumber)}</strong>
-          </button>
-        `).join('')}
-      </nav>
-    `;
+    return this.renderActionSheet({
+      title: 'Acciones del plan',
+      titleId: 'plan-actions-title',
+      dismissAction: 'hide-plan-actions',
+      form: {
+        className: 'action-sheet-form',
+        dataForm: 'plan-week',
+        hiddenInputs: [{ name: 'servings', value: '1' }],
+      },
+      actions: [
+        {
+          label: 'Planificar semana',
+          icon: 'weeklyPlan',
+          type: 'submit',
+          variant: 'primary',
+          data: { planMode: 'reset' },
+        },
+        {
+          label: 'Completar huecos',
+          icon: 'autoFill',
+          type: 'submit',
+          data: { planMode: 'complete' },
+        },
+        {
+          label: 'Confirmar comidas',
+          icon: 'done',
+          action: 'show-pending-meals',
+          disabled: !hasPendingMeals,
+        },
+        {
+          label: 'Vaciar plan',
+          icon: 'delete',
+          action: 'clear-plan',
+          variant: 'danger',
+        },
+        {
+          label: 'Ocultar acciones',
+          icon: 'chevronDown',
+          action: 'hide-plan-actions',
+          separated: true,
+        },
+      ],
+    });
   },
 
-  renderPlanGroups(dashboard) {
-    if (dashboard.plannedMeals.length === 0 && dashboard.missingPlanSlots.length === 0) {
-      return '';
-    }
-
-    const groups = new Map();
-
-    for (const meal of dashboard.plannedMeals) {
-      if (!groups.has(meal.date)) {
-        groups.set(meal.date, []);
-      }
-
-      groups.get(meal.date).push(meal);
-    }
-
-    for (const slot of dashboard.missingPlanSlots) {
-      if (!groups.has(slot.date)) {
-        groups.set(slot.date, []);
-      }
-    }
-
-    return [...groups.entries()]
-      .sort(([leftDate], [rightDate]) => leftDate.localeCompare(rightDate))
-      .map(([date, meals]) => `
-        <section class="day-group" id="plan-day-${escapeAttribute(date)}" data-plan-day="${escapeAttribute(date)}">
-          <h3>${formatDate(date)}</h3>
-          ${meals.map((meal) => this.renderPlannedMeal(meal, dashboard.recipes, dashboard.unavailableMeals)).join('')}
-          ${dashboard.missingPlanSlots
-            .filter((slot) => slot.date === date)
-            .map((slot) => this.renderMissingMealSlot(slot, dashboard.recipes))
-            .join('')}
-        </section>
-      `)
-      .join('');
-  },
-
-  renderPlannedMeal(meal, recipes, unavailableMeals) {
-    if (this.state.editingPlannedMealId === meal.id) {
-      if (meal.kind === 'note') {
-        return this.renderPlannedNoteEditForm(meal);
-      }
-
-      return this.renderPlannedMealEditForm(meal, recipes);
-    }
-
-    if (meal.kind === 'note') {
-      return this.renderPlannedNote(meal);
-    }
-
-    const recipe = recipes.find((candidate) => candidate.id === meal.recipeId);
-    const unavailableMeal = unavailableMeals.find((candidate) => candidate.plannedMealId === meal.id);
-    const missingIngredientNames = unavailableMeal?.missingIngredients
-      .map((ingredient) => ingredient.name)
-      .join(', ');
-
-    return `
-      <article class="meal-card ${unavailableMeal ? 'is-unavailable' : ''}">
-        <div>
-          <span>${MEAL_TYPE_LABELS[meal.mealType]}</span>
-          <strong>${escapeHtml(recipe?.name ?? 'Receta eliminada')}</strong>
-          <small>${meal.servings} raciones</small>
-          ${
-            unavailableMeal
-              ? `<small class="meal-shortage">Faltan: ${escapeHtml(missingIngredientNames)}</small>`
-              : ''
-          }
-        </div>
-        ${unavailableMeal ? '<span class="meal-status-badge">Faltan alimentos</span>' : ''}
-        <div class="inline-actions">
-          <button class="button ghost small" type="button" data-action="edit-planned-meal" data-id="${meal.id}">
-            Editar
-          </button>
-          <button class="icon-button" type="button" aria-label="Eliminar comida" data-action="delete-planned-meal" data-id="${meal.id}">
-            x
-          </button>
-        </div>
-      </article>
-    `;
-  },
-
-  renderPlannedNote(meal) {
-    return `
-      <article class="meal-card note-meal-card">
-        <div>
-          <span>${MEAL_TYPE_LABELS[meal.mealType]}</span>
-          <strong>${escapeHtml(meal.title)}</strong>
-          ${meal.note ? `<small>${escapeHtml(meal.note)}</small>` : ''}
-        </div>
-        <span class="meal-status-badge note-status-badge">No cocina</span>
-        <div class="inline-actions">
-          <button class="button ghost small" type="button" data-action="edit-planned-meal" data-id="${meal.id}">
-            Editar
-          </button>
-          <button class="icon-button" type="button" aria-label="Eliminar no cocinar" data-action="delete-planned-meal" data-id="${meal.id}">
-            x
-          </button>
-        </div>
-      </article>
-    `;
-  },
-
-  renderPlannedMealEditForm(meal, recipes) {
-    const compatibleRecipes = recipes.filter((recipe) => recipe.mealTypes.includes(meal.mealType));
-
-    return `
-      <form class="meal-card meal-edit-card" data-form="planned-meal-edit">
-        <input type="hidden" name="plannedMealId" value="${escapeAttribute(meal.id)}" />
-        <p class="meal-edit-date">${formatDate(meal.date)} · ${MEAL_TYPE_LABELS[meal.mealType]}</p>
-        <label>
-          Receta
-          <select name="recipeId" required>
-            ${compatibleRecipes.map((recipe) => `
-              <option value="${escapeAttribute(recipe.id)}" ${meal.recipeId === recipe.id ? 'selected' : ''}>
-                ${escapeHtml(recipe.name)}
-              </option>
-            `).join('')}
-          </select>
-        </label>
-        <label>
-          Raciones
-          <input name="servings" type="number" inputmode="decimal" min="0.5" step="0.5" value="${meal.servings}" required />
-        </label>
-        <div class="form-actions">
-          <button class="button small" type="submit">Guardar</button>
-          <button class="button ghost small" type="button" data-action="cancel-edit-planned-meal">Cancelar</button>
-        </div>
-      </form>
-    `;
-  },
-
-  renderPlannedNoteEditForm(meal) {
-    return `
-      <form class="meal-card meal-edit-card note-edit-card" data-form="planned-note-edit">
-        <input type="hidden" name="plannedMealId" value="${escapeAttribute(meal.id)}" />
-        <p class="meal-edit-date">${formatDate(meal.date)} · ${MEAL_TYPE_LABELS[meal.mealType]}</p>
-        <label>
-          Motivo
-          <select name="title" required>
-            ${PLAN_NOTE_TITLES.map((title) => `
-              <option value="${escapeAttribute(title)}" ${meal.title === title ? 'selected' : ''}>
-                ${escapeHtml(title)}
-              </option>
-            `).join('')}
-          </select>
-        </label>
-        <label>
-          Detalle
-          <input name="note" type="text" autocomplete="off" value="${escapeAttribute(meal.note ?? '')}" />
-        </label>
-        <div class="form-actions">
-          <button class="button small" type="submit">Guardar</button>
-          <button class="button ghost small" type="button" data-action="cancel-edit-planned-meal">Cancelar</button>
-        </div>
-      </form>
-    `;
-  },
-
-  renderMissingMealSlot(slot, recipes) {
-    const compatibleRecipes = recipes.filter((recipe) => recipe.mealTypes.includes(slot.mealType));
-    const slotKey = `${slot.date}__${slot.mealType}`;
-
-    if (this.state.activeNoteSlotKey === slotKey) {
-      return this.renderPlannedNoteForm(slot, slotKey);
-    }
-
-    if (compatibleRecipes.length === 0) {
-      return `
-        <article class="missing-meal-card">
-          <div>
-            <span>${MEAL_TYPE_LABELS[slot.mealType]}</span>
-            <strong>Sin receta compatible</strong>
-          </div>
-          <button class="button ghost small" type="button" data-action="show-note-slot" data-slot-key="${escapeAttribute(slotKey)}">
-            No cocinar
-          </button>
-        </article>
-      `;
-    }
-
-    return `
-      <form class="missing-meal-card" data-form="planned-meal">
-        <input type="hidden" name="date" value="${escapeAttribute(slot.date)}" />
-        <input type="hidden" name="mealType" value="${escapeAttribute(slot.mealType)}" />
-        <label>
-          ${MEAL_TYPE_LABELS[slot.mealType]}
-          <select name="recipeId" required>
-            ${compatibleRecipes.map((recipe) => `
-              <option value="${escapeAttribute(recipe.id)}">${escapeHtml(recipe.name)}</option>
-            `).join('')}
-          </select>
-        </label>
-        <label>
-          Raciones
-          <input name="servings" type="number" inputmode="decimal" min="0.5" step="0.5" value="1" required />
-        </label>
-        <button class="button small" type="submit">Añadir</button>
-        <button class="button ghost small" type="button" data-action="show-note-slot" data-slot-key="${escapeAttribute(slotKey)}">
-          No cocinar
-        </button>
-      </form>
-    `;
-  },
-
-  renderPlannedNoteForm(slot, slotKey) {
-    return `
-      <form class="missing-meal-card note-meal-form" data-form="planned-note">
-        <input type="hidden" name="date" value="${escapeAttribute(slot.date)}" />
-        <input type="hidden" name="mealType" value="${escapeAttribute(slot.mealType)}" />
-        <label>
-          Motivo
-          <select name="title" required>
-            ${PLAN_NOTE_TITLES.map((title) => `
-              <option value="${escapeAttribute(title)}">${escapeHtml(title)}</option>
-            `).join('')}
-          </select>
-        </label>
-        <label>
-          Detalle
-          <input name="note" type="text" autocomplete="off" placeholder="Ej. cena fuera" />
-        </label>
-        <button class="button small" type="submit">Guardar</button>
-        <button class="button ghost small" type="button" data-action="hide-note-slot" data-slot-key="${escapeAttribute(slotKey)}">
-          Cancelar
-        </button>
-      </form>
-    `;
-  }
+  ...plannedMealEditorRenderMethods,
+  ...planGroupRenderMethods,
 };
+
+/**
+ * Formatea el rango visible de la semana planificada.
+ *
+ * @param {Array<{date: string}>} days Resumenes de dias.
+ * @returns {string} Rango visible.
+ */
+function formatPlanRange(days) {
+  if (days.length === 0) {
+    return '';
+  }
+
+  const formatter = new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+  });
+
+  return `${formatter.format(fromISODate(days[0].date))} - ${formatter.format(fromISODate(days.at(-1).date))}`;
+}

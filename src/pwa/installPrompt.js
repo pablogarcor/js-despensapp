@@ -1,5 +1,14 @@
+import {
+  readStorageValue,
+  removeStorageValue,
+  writeStorageValue,
+} from '../storage/browserStorage.js';
+
 const DISMISS_STORAGE_KEY = 'despensapp.installPromptDismissedAt';
 const DISMISS_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
+const READ_STORAGE_WARNING = '[DespensApp] No se pudo leer el estado del aviso de instalacion.';
+const WRITE_STORAGE_WARNING = '[DespensApp] No se pudo guardar el estado del aviso de instalacion.';
+const REMOVE_STORAGE_WARNING = '[DespensApp] No se pudo borrar el estado del aviso de instalacion.';
 
 let deferredInstallPrompt = null;
 
@@ -58,7 +67,7 @@ export function getPwaInstallPromptState() {
  * Marca el aviso como descartado temporalmente.
  */
 export function dismissPwaInstallPrompt() {
-  writeStorageValue(DISMISS_STORAGE_KEY, String(Date.now()));
+  writeStorageValue(DISMISS_STORAGE_KEY, String(Date.now()), WRITE_STORAGE_WARNING);
 }
 
 /**
@@ -166,7 +175,7 @@ function detectPlatform() {
  * @returns {boolean} True si no debe mostrarse todavia.
  */
 function isPromptDismissed() {
-  const dismissedAt = Number(readStorageValue(DISMISS_STORAGE_KEY));
+  const dismissedAt = Number(readStorageValue(DISMISS_STORAGE_KEY, READ_STORAGE_WARNING));
 
   return Number.isFinite(dismissedAt) && Date.now() - dismissedAt < DISMISS_DURATION_MS;
 }
@@ -175,40 +184,7 @@ function isPromptDismissed() {
  * Borra el descarte guardado.
  */
 function clearStoredDismissal() {
-  try {
-    globalThis.localStorage?.removeItem(DISMISS_STORAGE_KEY);
-  } catch (error) {
-    console.warn('[DespensApp] No se pudo borrar el estado del aviso de instalacion.', error);
-  }
-}
-
-/**
- * Lee un valor de localStorage sin romper navegadores restrictivos.
- *
- * @param {string} key Clave.
- * @returns {string | null} Valor guardado.
- */
-function readStorageValue(key) {
-  try {
-    return globalThis.localStorage?.getItem(key) ?? null;
-  } catch (error) {
-    console.warn('[DespensApp] No se pudo leer el estado del aviso de instalacion.', error);
-    return null;
-  }
-}
-
-/**
- * Guarda un valor en localStorage sin romper navegadores restrictivos.
- *
- * @param {string} key Clave.
- * @param {string} value Valor.
- */
-function writeStorageValue(key, value) {
-  try {
-    globalThis.localStorage?.setItem(key, value);
-  } catch (error) {
-    console.warn('[DespensApp] No se pudo guardar el estado del aviso de instalacion.', error);
-  }
+  removeStorageValue(DISMISS_STORAGE_KEY, REMOVE_STORAGE_WARNING);
 }
 
 /**

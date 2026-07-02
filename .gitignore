@@ -3,6 +3,7 @@ dist/
 coverage/
 .idea/
 AGENTS.md
+stich/
 .env
 .env.*
 !.env.example

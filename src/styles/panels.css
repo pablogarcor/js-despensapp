@@ -5,7 +5,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: var(--shadow-soft);
 }
 
 .panel,
@@ -15,24 +14,36 @@
 }
 
 .notice-panel {
-  border-color: rgba(155, 91, 18, 0.28);
-  background: var(--color-warning-soft);
+  display: grid;
+  gap: 14px;
+  border-color: var(--color-info-border);
+  background: var(--color-info-soft);
+}
+
+.notice-panel h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.45rem;
+  line-height: 1.12;
+}
+
+.notice-panel p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
 }
 
 .status-panel {
-  border-color: rgba(163, 59, 43, 0.24);
-  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-surface);
 }
 
 .status-panel.ok {
-  border-color: rgba(21, 106, 90, 0.22);
+  border-color: var(--color-focus-ring);
   background: var(--color-primary-soft);
 }
 
 .action-panel {
-  position: sticky;
-  top: calc(10px + env(safe-area-inset-top));
-  z-index: 12;
+  scroll-margin-top: 80px;
 }
 
 .section-heading {
@@ -48,10 +59,6 @@
   margin-bottom: 10px;
 }
 
-.action-panel.is-collapsed:not(.plan-toolbar) .section-heading {
-  margin-bottom: 0;
-}
-
 .plan-toolbar .section-heading {
   margin-bottom: 12px;
 }
@@ -64,26 +71,21 @@
 
 .section-heading h3,
 .day-group h3 {
-  color: var(--color-text);
-  font-size: 1rem;
+  color: var(--color-primary);
+  font-size: 1.08rem;
+  font-weight: 800;
 }
 
-.counter {
-  align-items: center;
-  flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 38px;
-  padding: 6px 10px;
-  font-size: 1rem;
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--color-subtle);
+  font-size: 0.74rem;
+  font-weight: 850;
+  letter-spacing: 0;
+  text-transform: uppercase;
 }
 
-.stacked-form,
 .plan-actions {
   display: grid;
   gap: 12px;
-}
-
-.settings-actions {
-  display: grid;
-  gap: 10px;
 }

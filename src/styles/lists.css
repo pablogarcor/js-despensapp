@@ -1,50 +1,6 @@
 .list-section {
   display: grid;
-  gap: 10px;
-}
-
-.search-toolbar {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.72);
-  padding: 12px;
-  box-shadow: 0 6px 16px rgba(31, 37, 34, 0.04);
-}
-
-.search-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px;
-}
-
-.search-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.search-label-row small {
-  color: var(--color-subtle);
-  font-size: 0.78rem;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.search-clear {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-top: 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #ffffff;
-  color: var(--color-muted);
-  font-size: 1rem;
-  font-weight: 900;
-  line-height: 1;
+  gap: 12px;
 }
 
 .list-card,
@@ -58,8 +14,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  padding: 14px;
-  box-shadow: 0 6px 16px rgba(31, 37, 34, 0.04);
+  padding: 12px;
 }
 
 .list-card.vertical {
@@ -67,60 +22,38 @@
   flex-direction: column;
 }
 
-.pantry-card {
-  align-items: stretch;
-  flex-direction: column;
-}
-
-.pantry-card-main {
-  display: flex;
+.stock-badge,
+.meal-type-badge,
+.shopping-badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.pantry-edit-card,
-.recipe-edit-card,
-.meal-edit-card {
-  border-color: rgba(21, 106, 90, 0.34);
-  background: linear-gradient(180deg, #ffffff, #f7fbf9);
+.stock-badge.is-empty {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
 }
 
-.recipe-usage-editor {
-  display: grid;
-  gap: 8px;
-  border-top: 1px solid rgba(30, 37, 34, 0.1);
-  padding-top: 10px;
+.meal-type-breakfast {
+  background: var(--color-breakfast);
+  color: var(--color-breakfast-text);
 }
 
-.recipe-usage-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  padding: 10px;
+.meal-type-lunch {
+  background: var(--color-lunch);
+  color: var(--color-lunch-text);
 }
 
-.recipe-usage-row span {
-  color: var(--color-muted);
-  font-size: 0.82rem;
-}
-
-.stock-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: 8px;
-  border-top: 1px solid rgba(30, 37, 34, 0.1);
-  padding-top: 10px;
-}
-
-.stock-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.meal-type-dinner {
+  background: var(--color-dinner);
+  color: var(--color-dinner-text);
 }
 
 .list-card p,
@@ -129,70 +62,123 @@
   color: var(--color-muted);
 }
 
-.muted {
-  color: var(--color-muted);
-  font-size: 0.92rem;
+.floating-action-button {
+  position: fixed;
+  z-index: 34;
+  right: max(28px, calc((100vw - var(--layout-max-width)) / 2 + 28px));
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  display: inline-grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-floating);
 }
 
-.card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.floating-action-button:hover {
+  background: var(--color-primary-strong);
 }
 
-.form-actions {
+.floating-action-button .ui-icon {
+  width: 36px;
+  height: 36px;
+  stroke-width: 2.2;
+}
+
+.entity-edit-sheet {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.entity-edit-sheet-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
+.entity-edit-sheet-body {
+  gap: 18px;
+  min-height: 0;
+  max-height: min(520px, calc(100dvh - 280px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 18px;
+}
+
+.entity-edit-sheet .meal-edit-sheet-actions {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding-top: 16px;
+}
+.delete-confirm-sheet-body {
+  padding-bottom: 8px;
+}
+
+.delete-confirm-icon {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.delete-confirm-context small {
+  color: var(--color-danger);
+  font-weight: 640;
+}
+
+.delete-confirm-button {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+
+.delete-confirm-button:hover {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-strong);
+}
+
+.meal-icon-action,
 .icon-button {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(163, 59, 43, 0.22);
-  border-radius: var(--radius);
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-  font-size: 1.05rem;
-  font-weight: 900;
-  line-height: 1;
+  border-radius: var(--radius-tight);
 }
 
-.choice-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  border: 0;
-  padding: 0;
+.meal-icon-action {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-muted);
 }
 
-.choice-group legend {
-  grid-column: 1 / -1;
-  margin-bottom: 2px;
-}
-
-.checkbox-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-canvas-soft);
-  padding: 8px;
+.meal-icon-action:hover {
+  border-color: var(--color-muted);
+  background: var(--color-surface-raised);
   color: var(--color-text);
 }
 
-.checkbox-card input {
-  width: 18px;
-  min-height: 18px;
-  margin: 0;
-  accent-color: var(--color-primary);
+.meal-icon-action .ui-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.icon-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+}
+
+.icon-button .ui-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .ingredient-builder {
@@ -210,5 +196,11 @@
 .ingredient-remove {
   width: 48px;
   height: 48px;
-  margin-bottom: 0;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }

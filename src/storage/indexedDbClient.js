@@ -167,10 +167,19 @@ export class IndexedDbClient {
     const records = await this.getAll(storeName);
     const recordsToDelete = records.filter(predicate);
 
-    for (const record of recordsToDelete) {
-      await this.delete(storeName, record.id);
+    if (recordsToDelete.length === 0) {
+      return 0;
     }
 
+    const database = this.requireDatabase();
+    const transaction = database.transaction(storeName, 'readwrite');
+    const store = transaction.objectStore(storeName);
+
+    for (const record of recordsToDelete) {
+      store.delete(record.id ?? record.key);
+    }
+
+    await this.transactionDone(transaction);
     return recordsToDelete.length;
   }
 

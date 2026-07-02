@@ -1,30 +1,74 @@
 :root {
-  --color-canvas: #f6f5f1;
-  --color-canvas-soft: #fbfaf7;
+  --color-canvas: #f9faff;
+  --color-canvas-soft: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-raised: #fffcf7;
-  --color-text: #1e2522;
-  --color-muted: #66716b;
-  --color-subtle: #8a938e;
-  --color-border: #dedbd2;
-  --color-border-strong: #c7c2b7;
-  --color-primary: #156a5a;
-  --color-primary-strong: #0f4f43;
-  --color-primary-soft: #e4f3ee;
-  --color-accent: #215b91;
-  --color-accent-soft: #e7f0fa;
-  --color-warning: #9b5b12;
-  --color-warning-soft: #fff3da;
-  --color-danger: #a33b2b;
-  --color-danger-soft: #fff0eb;
-  --shadow-soft: 0 10px 24px rgba(31, 37, 34, 0.08);
-  --shadow-lifted: 0 18px 42px rgba(31, 37, 34, 0.14);
+  --color-surface-raised: #f4f7fc;
+  --color-text: #121c2a;
+  --color-muted: #414844;
+  --color-subtle: #717974;
+  --color-border: #e5e7eb;
+  --color-border-strong: #c1c8c3;
+  --color-primary: #00291c;
+  --color-primary-strong: #002116;
+  --color-primary-soft: #f1f5f2;
+  --color-primary-soft-hover: #eef5f1;
+  --color-on-primary: #ffffff;
+  --color-accent: #203c45;
+  --color-accent-soft: #e6eeff;
+  --color-accent-border: rgba(32, 60, 69, 0.22);
+  --color-breakfast: #c9e7f3;
+  --color-breakfast-text: #001f27;
+  --color-lunch: #a6d0bc;
+  --color-lunch-text: #002116;
+  --color-dinner: #c8f17a;
+  --color-dinner-text: #131f00;
+  --color-warning: #4e6e00;
+  --color-warning-soft: #f3f8e8;
+  --color-danger: #ba1a1a;
+  --color-danger-strong: #93000a;
+  --color-danger-soft: #ffdad6;
+  --color-danger-surface: #fff8f7;
+  --color-danger-border: rgba(186, 26, 26, 0.22);
+  --color-danger-border-strong: #ffc6c0;
+  --color-danger-hover: rgba(255, 218, 214, 0.48);
+  --color-no-cook-soft: #fee2e2;
+  --color-no-cook-text: #991b1b;
+  --color-info-border: #dbe4f7;
+  --color-info-soft: #eef3ff;
+  --color-row-surface: #fbfbff;
+  --color-row-surface-strong: #fbfcff;
+  --color-row-surface-selected: #f2f5fd;
+  --color-note-soft: #f7fbff;
+  --color-checkbox-border: #8d9691;
+  --color-control-border-dark: #56606d;
+  --color-control-selected: #7f928d;
+  --color-focus-ring: rgba(0, 41, 28, 0.16);
+  --color-focus-ring-strong: rgba(0, 41, 28, 0.2);
+  --color-header-background: rgba(249, 250, 255, 0.96);
+  --color-tabs-background: rgba(255, 255, 255, 0.98);
+  --color-backdrop: rgba(18, 28, 42, 0.4);
+  --color-install-backdrop: rgba(31, 37, 34, 0.32);
+  --color-inverse-surface: #273140;
+  --color-inverse-on-surface: #ebf1ff;
+  --color-inverse-primary: #a6d0bc;
+  --color-inverse-danger-soft: rgba(255, 218, 214, 0.14);
+  --color-inverse-hover: rgba(255, 255, 255, 0.1);
+  --shadow-soft: none;
+  --shadow-lifted: 0 -4px 8px rgba(0, 0, 0, 0.04);
+  --shadow-floating: 0 14px 30px rgba(18, 28, 42, 0.2);
+  --shadow-overlay: 0 8px 22px rgba(18, 28, 42, 0.2);
+  --shadow-card: 0 10px 26px rgba(0, 20, 14, 0.04);
+  --shadow-switch: 0 1px 2px rgba(18, 28, 42, 0.22);
+  --shadow-primary: 0 16px 24px rgba(0, 41, 28, 0.16);
   --radius: 8px;
-  --radius-tight: 6px;
+  --radius-tight: 4px;
+  --radius-pill: 999px;
+  --layout-max-width: 760px;
+  --touch-target: 48px;
   color: var(--color-text);
   background: var(--color-canvas);
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    "Hanken Grotesk", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
@@ -44,9 +88,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 245, 241, 0.94) 38%),
-    var(--color-canvas);
+  background: var(--color-canvas);
 }
 
 button,
@@ -66,6 +108,25 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+.ui-icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  flex: 0 0 auto;
+  background: currentColor;
+  mask: var(--ui-icon-url) center / contain no-repeat;
+  -webkit-mask: var(--ui-icon-url) center / contain no-repeat;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 button:disabled {
